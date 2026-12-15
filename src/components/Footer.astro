@@ -1,0 +1,40 @@
+---
+import { legalPages } from '../data/site';
+const short: Record<string, string> = {
+  'aviso-legal': 'Aviso legal',
+  privacidad: 'Privacidad',
+  cookies: 'Cookies',
+  terminos: 'Términos',
+  cancelacion: 'Cancelación',
+};
+---
+
+<footer class="ftr wrap label">
+  <nav aria-label="Legal">
+    {legalPages.map((p) => <a class="link" href={`/legal/${p.slug}`}>{short[p.slug] ?? p.title}</a>)}
+  </nav>
+</footer>
+
+<style>
+  .ftr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 1rem 2rem;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+    color: var(--muted);
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  .link::after {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .link:hover::after {
+    transform: scaleX(1);
+  }
+</style>

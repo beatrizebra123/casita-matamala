@@ -1,0 +1,230 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { planGroups, areaPhotos } from '../data/plans';
+---
+
+<BaseLayout title="Qué hacer" description="Qué ver, dónde comprar y dónde comer cerca de Casita Matamala, en Segovia.">
+  <div class="pl wrap" data-pl>
+    <h1 class="pl__title">Qué hacer</h1>
+
+    <!-- Móvil: pestañas; solo se ve la sección elegida. Ordenador: tres columnas. -->
+    <div class="pl__tabs" role="tablist" aria-label="Secciones">
+      {
+        planGroups.map((g, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${g.id}`}
+            aria-controls={`sec-${g.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-tab={g.id}
+          >
+            {g.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="pl__cols">
+      {
+        planGroups.map((g, i) => (
+          <section
+            class:list={['pl__group', { 'is-active': i === 0 }]}
+            id={`sec-${g.id}`}
+            role="tabpanel"
+            aria-labelledby={`t-${g.id}`}
+            data-sec={g.id}
+          >
+            <h2 id={`t-${g.id}`} class="pl__label label">{g.label}</h2>
+            <ol class="pl__list">
+              {g.items.map((p) => (
+                <li>
+                  <h3 class="pl__name">
+                    {p.url ? (
+                      <a class="pl__a" href={p.url} target="_blank" rel="noopener noreferrer">
+                        {p.title} <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      p.title
+                    )}
+                  </h3>
+                  {p.links && (
+                    <p class="pl__note">
+                      {p.links.map((l, j) => (
+                        <>
+                          {j > 0 && ' · '}
+                          <a class="pl__a" href={l.url} target="_blank" rel="noopener noreferrer">
+                            {l.label}
+                          </a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                  {p.note && <p class="pl__note">{p.note}</p>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+
+    <!-- Tira de fotos de la zona (Wikimedia Commons, con crédito) -->
+    <ul class="pl__strip" aria-label="Fotos de la zona">
+      {
+        areaPhotos.map((p) => (
+          <li>
+            <figure>
+              <img src={p.src} alt={p.alt} loading="lazy" decoding="async" width="1280" height="853" />
+              <figcaption>
+                <span class="pl__place">{p.place}</span>
+                <span class="pl__credit">
+                  Foto: <a href={p.source} target="_blank" rel="noopener noreferrer">{p.author}</a> ·{' '}
+                  <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer">{p.license}</a>
+                </span>
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-pl]');
+  if (root) {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-tab]');
+    const secs = root.querySelectorAll<HTMLElement>('[data-sec]');
+    tabs.forEach((t) =>
+      t.addEventListener('click', () => {
+        tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+        secs.forEach((s) => s.classList.toggle('is-active', s.dataset.sec === t.dataset.tab));
+      }),
+    );
+  }
+</script>
+
+<style>
+  .pl {
+    padding-block: clamp(3rem, 7vw, 7rem);
+  }
+  .pl__title {
+    font-size: var(--fs-h2);
+    margin: 0 0 clamp(2rem, 5vw, 4rem);
+  }
+  .pl__tabs {
+    display: none;
+  }
+  .pl__cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gutter);
+  }
+  .pl__label {
+    margin: 0 0 2rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .pl__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.75rem;
+  }
+  .pl__name {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.03em;
+  }
+  .pl__a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .pl__a:hover {
+    text-decoration-color: transparent;
+  }
+  .pl__note {
+    margin: 0.35rem 0 0;
+    max-width: 34ch;
+  }
+
+  .pl__strip {
+    list-style: none;
+    margin: clamp(3rem, 7vw, 6rem) 0 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(16rem, 1fr);
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pl__strip::-webkit-scrollbar {
+    display: none;
+  }
+  .pl__strip figure {
+    margin: 0;
+  }
+  .pl__strip img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .pl__strip figcaption {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.6rem;
+  }
+  .pl__place {
+    font-size: 0.9rem;
+  }
+  .pl__credit {
+    font-size: 0.62rem;
+    opacity: 0.75;
+  }
+  .pl__credit a {
+    color: inherit;
+  }
+
+  @media (max-width: 800px) {
+    .pl__strip {
+      grid-auto-columns: 78%;
+    }
+    .pl__tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .pl__tabs button {
+      padding: 0.25rem 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .pl__tabs button[aria-selected='true'] {
+      text-decoration: underline;
+      text-underline-offset: 0.35em;
+    }
+    .pl__cols {
+      grid-template-columns: 1fr;
+    }
+    .pl__group:not(.is-active) {
+      display: none;
+    }
+    .pl__label {
+      display: none;
+    }
+  }
+</style>

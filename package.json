@@ -1,0 +1,23 @@
+{
+  "name": "casita-matamala",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Web de Casita Matamala, casa rural de alquiler vacacional.",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

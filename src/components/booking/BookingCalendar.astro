@@ -1,0 +1,359 @@
+---
+/**
+ * Calendario de reservas — DEMOSTRACIÓN.
+ * No consulta disponibilidad real. En la fase 4 se conectará al proveedor de reservas.
+ * Al pulsar "Reservar" emite el evento `booking:open` con la selección,
+ * que abre el formulario de datos (BookingForm).
+ */
+---
+
+<div class="cal-wrap">
+<div class="cal" id="reservar" data-cal>
+  <div class="cal__pick">
+    <div class="cal__nav">
+      <button type="button" data-nav="-1" aria-label="Mes anterior">←</button>
+      <button type="button" data-nav="1" aria-label="Mes siguiente">→</button>
+    </div>
+    <!-- Un solo mes a la vista (decisión de Bea). La selección se mantiene al cambiar de mes. -->
+    <div class="cal__months" data-months></div>
+    <p class="cal__hint label" data-hint aria-live="polite"></p>
+  </div>
+
+  <div class="cal__side">
+  <dl class="cal__sum">
+    <div><dt class="label">Entrada</dt><dd data-out="in">—</dd></div>
+    <div><dt class="label">Salida</dt><dd data-out="out">—</dd></div>
+    <div>
+      <dt class="label"><label for="cal-guests">Huéspedes</label></dt>
+      <dd class="cal__guests">
+        <button type="button" data-guests="-1" aria-label="Quitar huésped">−</button>
+        <input id="cal-guests" type="text" inputmode="numeric" value="2" readonly />
+        <button type="button" data-guests="1" aria-label="Añadir huésped">+</button>
+      </dd>
+    </div>
+  </dl>
+
+  <button class="btn btn--solid cal__cta" type="button" data-cta disabled>
+    Reservar <span aria-hidden="true">→</span>
+  </button>
+  <p class="cal__demo label">Demo · sin conexión al motor de reservas</p>
+  </div>
+</div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-cal]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const monthsEl = root.querySelector<HTMLElement>('[data-months]')!;
+    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+    const guests = root.querySelector<HTMLInputElement>('#cal-guests')!;
+    const cta = root.querySelector<HTMLButtonElement>('[data-cta]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!;
+    const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+
+    const MIN_NIGHTS = 2; // Ejemplo
+    const MAX_GUESTS = 8; // Ejemplo, pendiente de confirmar
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    // `view` es el primer mes visible; la selección (checkIn/checkOut) es independiente
+    // del mes que se esté viendo, así que se conserva al navegar entre meses.
+    let view = new Date(today.getFullYear(), today.getMonth(), 1);
+    let checkIn: Date | null = null;
+    let checkOut: Date | null = null;
+
+    const fmtMonth = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+    const fmtDay = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+    const fmtLong = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const same = (a: Date | null, b: Date) => !!a && a.getTime() === b.getTime();
+    const diff = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 864e5);
+
+    // Ocupación ficticia y determinista (solo demo). Una noche ocupada = ese día no se puede entrar.
+    const busy = new Set<string>();
+    for (let i = 3; i < 240; i++) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + i);
+      if ((d.getDate() * 7 + d.getMonth() * 13) % 29 < 3) busy.add(key(d));
+    }
+    const isBusy = (d: Date) => busy.has(key(d));
+    const rangeBusy = (a: Date, b: Date) => {
+      const d = new Date(a);
+      while (d < b) {
+        if (isBusy(d)) return true;
+        d.setDate(d.getDate() + 1);
+      }
+      return false;
+    };
+    // ¿Se puede elegir este día como salida? (puede ser un día ocupado: se sale por la mañana)
+    const validOut = (d: Date) => !!checkIn && !checkOut && d > checkIn && !rangeBusy(checkIn, d);
+
+    function pick(d: Date) {
+      hint.textContent = '';
+      if (checkIn && !checkOut && d > checkIn) {
+        if (rangeBusy(checkIn, d)) {
+          hint.textContent = 'Hay noches ocupadas en ese intervalo';
+          return;
+        }
+        if (diff(checkIn, d) < MIN_NIGHTS) {
+          hint.textContent = `Estancia mínima: ${MIN_NIGHTS} noches`;
+          return;
+        }
+        checkOut = d;
+      } else {
+        checkIn = d;
+        checkOut = null;
+      }
+      render();
+    }
+
+    function month(base: Date) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cal__month';
+      const name = document.createElement('p');
+      name.className = 'cal__month-name';
+      const m = fmtMonth.format(base);
+      name.textContent = m.charAt(0).toUpperCase() + m.slice(1);
+      const grid = document.createElement('div');
+      grid.className = 'cal__days';
+      grid.setAttribute('role', 'grid');
+      ['L', 'M', 'X', 'J', 'V', 'S', 'D'].forEach((w) => {
+        const s = document.createElement('span');
+        s.className = 'cal__wd label';
+        s.textContent = w;
+        grid.append(s);
+      });
+      const first = (base.getDay() + 6) % 7;
+      for (let i = 0; i < first; i++) grid.append(document.createElement('span'));
+      const total = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+      for (let n = 1; n <= total; n++) {
+        const d = new Date(base.getFullYear(), base.getMonth(), n);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cal__day';
+        b.textContent = String(n);
+        b.setAttribute('aria-label', fmtLong.format(d));
+        const past = d < today;
+        const blocked = past || (isBusy(d) && !validOut(d));
+        if (blocked) b.disabled = true;
+        if (same(checkIn, d)) b.classList.add('is-start');
+        if (same(checkOut, d)) b.classList.add('is-end');
+        if (checkIn && checkOut && d > checkIn && d < checkOut) b.classList.add('is-range');
+        if (same(today, d)) b.classList.add('is-today');
+        b.addEventListener('click', () => pick(d));
+        grid.append(b);
+      }
+      wrap.append(name, grid);
+      return wrap;
+    }
+
+    function render() {
+      prev.disabled = view.getFullYear() === today.getFullYear() && view.getMonth() === today.getMonth();
+      monthsEl.replaceChildren(month(view));
+      out('in').textContent = checkIn ? fmtDay.format(checkIn) : '—';
+      out('out').textContent = checkOut ? fmtDay.format(checkOut) : '—';
+      cta.disabled = !(checkIn && checkOut);
+    }
+
+    root.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((b) =>
+      b.addEventListener('click', () => {
+        view = new Date(view.getFullYear(), view.getMonth() + Number(b.dataset.nav), 1);
+        render();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-guests]').forEach((b) =>
+      b.addEventListener('click', () => {
+        guests.value = String(Math.min(MAX_GUESTS, Math.max(1, Number(guests.value) + Number(b.dataset.guests))));
+      }),
+    );
+    cta.addEventListener('click', () => {
+      if (!checkIn || !checkOut) return;
+      document.dispatchEvent(
+        new CustomEvent('booking:open', {
+          detail: {
+            checkIn: fmtLong.format(checkIn),
+            checkOut: fmtLong.format(checkOut),
+            nights: diff(checkIn, checkOut),
+            guests: Number(guests.value),
+          },
+        }),
+      );
+    });
+
+    render();
+  }
+</script>
+
+<style>
+  /* Se adapta al ancho disponible: estrecho = una columna; ancho = calendario | resumen */
+  .cal-wrap {
+    container-type: inline-size;
+  }
+  .cal {
+    display: grid;
+    gap: 1.25rem;
+    align-content: end;
+  }
+  .cal__pick,
+  .cal__side {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+  }
+  .cal__months {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  @container (min-width: 44rem) {
+    .cal {
+      grid-template-columns: minmax(0, 30rem) minmax(14rem, 20rem);
+      justify-content: center;
+      column-gap: clamp(2.5rem, 5cqi, 4.5rem);
+    }
+    .cal__side {
+      align-self: center;
+    }
+  }
+  .cal__months :global(.cal__month-name) {
+    font-size: 1.1rem;
+    font-weight: 400;
+    margin-bottom: 1rem;
+  }
+  .cal__hint {
+    min-height: 1em;
+  }
+  .cal__pick {
+    position: relative;
+  }
+  /* Flechas en la misma línea que el nombre del mes */
+  .cal__nav {
+    position: absolute;
+    top: -0.55rem;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.4rem;
+  }
+  .cal__nav button {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--ink);
+    background: none;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .cal__nav button:hover:not([disabled]) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .cal__nav button[disabled] {
+    visibility: hidden;
+  }
+
+  .cal__months :global(.cal__days) {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: 1px;
+  }
+  .cal__months :global(.cal__days .cal__wd) {
+    padding-bottom: 0.5rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  .cal__months :global(.cal__days .cal__day) {
+    position: relative;
+    height: 2.35rem;
+    border: 0;
+    background: none;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s;
+  }
+  .cal__months :global(.cal__days .cal__day:hover:not([disabled])) {
+    outline: 1px solid var(--ink);
+    outline-offset: -1px;
+  }
+  /* No disponibles: en negro, tachados (sin grises) */
+  .cal__months :global(.cal__days .cal__day[disabled]) {
+    color: var(--ink);
+    text-decoration: line-through;
+    cursor: default;
+  }
+  .cal__months :global(.cal__days .cal__day.is-today)::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    width: 3px;
+    height: 3px;
+    background: var(--ink);
+    transform: translateX(-50%);
+  }
+  .cal__months :global(.cal__days .cal__day.is-range) {
+    background: var(--paper-2);
+  }
+  .cal__months :global(.cal__days .cal__day.is-start),
+  .cal__months :global(.cal__days .cal__day.is-end) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .cal__sum {
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+  .cal__sum > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .cal__sum dt {
+    color: var(--muted);
+  }
+  .cal__sum dd {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .cal__guests {
+    display: flex;
+    align-items: center;
+  }
+  .cal__guests button {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--ink);
+    background: none;
+    cursor: pointer;
+  }
+  .cal__guests input {
+    width: 2.25rem;
+    text-align: center;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+  }
+  .cal__cta {
+    width: 100%;
+  }
+  /* Con las dos fechas elegidas: rosa granate (decisión de Bea) */
+  .cal__cta:not([disabled]) {
+    background: var(--berry);
+    border-color: var(--berry);
+    color: #fff;
+  }
+  .cal__cta:not([disabled]):hover {
+    background: var(--berry-dark);
+    border-color: var(--berry-dark);
+  }
+  .cal__demo {
+    color: var(--ink);
+    font-size: 0.62rem;
+  }
+</style>

@@ -1,0 +1,368 @@
+---
+/**
+ * Paso 2 de la reserva: datos del huésped y facturación — DEMOSTRACIÓN.
+ * No envía ni guarda datos. En la fase 4 este paso lo resolverá el proveedor
+ * de reservas (o su API), que es quien debe tratar documentos de identidad y pagos.
+ * Los campos de documento responden al registro obligatorio de viajeros en España.
+ */
+import { legalPages } from '../../data/site';
+const terms = legalPages.find((p) => p.slug === 'terminos')!;
+const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
+---
+
+<dialog class="bf" data-bf aria-labelledby="bf-title">
+  <div class="bf__bar">
+    <h2 id="bf-title" class="bf__title">Tus datos</h2>
+    <button type="button" class="bf__close label" data-bf-close>Cerrar ✕</button>
+  </div>
+
+  <form class="bf__grid" data-bf-form>
+    <div class="bf__main">
+      <fieldset>
+        <legend class="label">Titular de la reserva</legend>
+        <div class="bf__row">
+          <label><span class="label">Nombre</span><input name="nombre" autocomplete="given-name" required /></label>
+          <label><span class="label">Apellidos</span><input name="apellidos" autocomplete="family-name" required /></label>
+        </div>
+        <div class="bf__row bf__row--3">
+          <label>
+            <span class="label">Documento</span>
+            <select name="tipo_doc" required>
+              <option value="dni">DNI</option>
+              <option value="nie">NIE</option>
+              <option value="pasaporte">Pasaporte</option>
+            </select>
+          </label>
+          <label><span class="label">Número</span><input name="num_doc" autocomplete="off" required /></label>
+          <label><span class="label">Fecha de nacimiento</span><input name="nacimiento" type="date" autocomplete="bday" required /></label>
+        </div>
+        <div class="bf__row bf__row--3">
+          <label><span class="label">Nacionalidad</span><input name="nacionalidad" autocomplete="country-name" required /></label>
+          <label><span class="label">Correo</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label><span class="label">Teléfono</span><input name="telefono" type="tel" autocomplete="tel" required /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="label">Dirección</legend>
+        <label><span class="label">Calle y número</span><input name="direccion" autocomplete="street-address" required /></label>
+        <div class="bf__row bf__row--3">
+          <label><span class="label">Código postal</span><input name="cp" autocomplete="postal-code" required /></label>
+          <label><span class="label">Ciudad</span><input name="ciudad" autocomplete="address-level2" required /></label>
+          <label><span class="label">País</span><input name="pais" autocomplete="country-name" required /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <label class="bf__check">
+          <input type="checkbox" name="factura" data-invoice-toggle />
+          <span>Necesito factura a nombre de una empresa</span>
+        </label>
+        <div class="bf__invoice" data-invoice hidden>
+          <div class="bf__row">
+            <label><span class="label">Razón social</span><input name="razon_social" autocomplete="organization" /></label>
+            <label><span class="label">NIF / CIF</span><input name="nif" autocomplete="off" /></label>
+          </div>
+          <label><span class="label">Dirección fiscal</span><input name="direccion_fiscal" /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <label><span class="label">Comentarios (opcional)</span><textarea name="comentarios" rows="3"></textarea></label>
+      </fieldset>
+    </div>
+
+    <aside class="bf__side">
+      <dl class="bf__sum">
+        <div><dt class="label">Entrada</dt><dd data-s="checkIn">—</dd></div>
+        <div><dt class="label">Salida</dt><dd data-s="checkOut">—</dd></div>
+        <div><dt class="label">Huéspedes</dt><dd data-s="guests">—</dd></div>
+      </dl>
+
+      <dl class="bf__price">
+        <div><dt>Alojamiento · <span data-s="nights">0</span> noches</dt><dd>— €</dd></div>
+        <div><dt>Limpieza</dt><dd>— €</dd></div>
+        <div class="bf__total"><dt>Total <span class="label">IVA incluido</span></dt><dd>— €</dd></div>
+      </dl>
+
+      <label class="bf__check">
+        <input type="checkbox" name="terminos" required />
+        <span>Acepto los <a class="link" href={`/legal/${terms.slug}`} target="_blank">términos</a> y la
+        <a class="link" href={`/legal/${cancel.slug}`} target="_blank">política de cancelación</a>.</span>
+      </label>
+      <label class="bf__check">
+        <input type="checkbox" name="privacidad" required />
+        <span>He leído la <a class="link" href="/legal/privacidad" target="_blank">política de privacidad</a>.</span>
+      </label>
+
+      <button class="btn btn--solid bf__cta" type="submit">Continuar al pago <span aria-hidden="true">→</span></button>
+      <p class="bf__msg label" data-bf-msg hidden>Demo: aquí se abriría el pago seguro del proveedor. Tras confirmar, recibirás por correo la guía de llegada en PDF, también descargable desde la confirmación.</p>
+      <p class="bf__demo label">Demo · no se envía ni se guarda ningún dato</p>
+    </aside>
+  </form>
+</dialog>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-bf]');
+  if (dlg) {
+    const form = dlg.querySelector<HTMLFormElement>('[data-bf-form]')!;
+    const msg = dlg.querySelector<HTMLElement>('[data-bf-msg]')!;
+    const invoice = dlg.querySelector<HTMLElement>('[data-invoice]')!;
+    const toggle = dlg.querySelector<HTMLInputElement>('[data-invoice-toggle]')!;
+
+    document.addEventListener('booking:open', (e) => {
+      const d = (e as CustomEvent).detail as Record<string, string | number>;
+      for (const [k, v] of Object.entries(d)) {
+        dlg.querySelectorAll<HTMLElement>(`[data-s="${k}"]`).forEach((el) => (el.textContent = String(v)));
+      }
+      msg.hidden = true;
+      dlg.showModal();
+      document.body.style.overflow = 'hidden';
+    });
+    dlg.addEventListener('close', () => (document.body.style.overflow = ''));
+    dlg.querySelector('[data-bf-close]')!.addEventListener('click', () => dlg.close());
+    // Clic fuera de la ventana (en el fondo oscuro) la cierra
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) {
+        const r = dlg.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside) dlg.close();
+      }
+    });
+
+    toggle.addEventListener('change', () => {
+      invoice.hidden = !toggle.checked;
+      invoice.querySelectorAll('input').forEach((i) => (i.required = toggle.checked));
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      msg.hidden = false; // Demo: no se envía nada
+    });
+  }
+</script>
+
+<style>
+  /* Ventana emergente centrada sobre la página */
+  .bf {
+    /* Ventana de reserva: fondo blanco y letras marrones (decisión de Bea) */
+    --paper: #fff;
+    --ink: #1e100b;
+    --muted: #1e100b;
+    --rust: #9b4422;
+    --paper-2: #efe9e6;
+    color-scheme: light;
+    /* Sin barra de scroll visible (sigue pudiéndose desplazar) */
+    scrollbar-width: none;
+    width: min(60rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: calc(100svh - 3rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .bf::-webkit-scrollbar {
+    display: none;
+  }
+  .bf::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .bf[open] {
+    animation: bf-in 0.5s var(--ease);
+  }
+  .bf[open]::backdrop {
+    animation: bf-fade 0.5s var(--ease);
+  }
+  @keyframes bf-in {
+    from {
+      transform: translateY(1.5rem);
+      opacity: 0;
+    }
+  }
+  @keyframes bf-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .bf__bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 4rem;
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .bf__close {
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .bf__grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--gutter);
+    padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 4vw, 2.5rem) clamp(2rem, 4vw, 3rem);
+  }
+  .bf__main {
+    grid-column: 1 / span 7;
+    display: grid;
+    gap: 3rem;
+  }
+  .bf__title {
+    margin: 0;
+    font-size: var(--fs-h2);
+  }
+  fieldset {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 1.5rem;
+    color: var(--rust);
+  }
+  .bf__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  .bf__row--3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bf label:not(.bf__check) {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .bf label .label {
+    color: var(--muted);
+  }
+  .bf input:not([type='checkbox']),
+  .bf select,
+  .bf textarea {
+    width: 100%;
+    padding: 0.6rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    appearance: none;
+  }
+  .bf select {
+    background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 6px center / 5px 5px no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 1px center / 5px 5px no-repeat;
+    cursor: pointer;
+  }
+  .bf input:focus,
+  .bf select:focus,
+  .bf textarea:focus {
+    outline: none;
+    border-bottom-color: var(--rust);
+  }
+  .bf__check {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .bf__check input {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.2rem;
+    accent-color: var(--ink);
+  }
+  .bf__invoice {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .bf__side {
+    grid-column: 8 / -1;
+    align-self: start;
+    position: sticky;
+    top: 5.5rem;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .bf__sum,
+  .bf__price {
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+  .bf__sum > div,
+  .bf__price > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .bf__sum dt {
+    color: var(--muted);
+  }
+  .bf__sum dd,
+  .bf__price dd {
+    margin: 0;
+    text-align: right;
+  }
+  .bf__sum dd::first-letter {
+    text-transform: uppercase;
+  }
+  .bf__price {
+    margin-top: 1rem;
+  }
+  .bf__total {
+    align-items: baseline;
+    font-size: 1.5rem;
+    font-weight: 320;
+    letter-spacing: -0.02em;
+    border-bottom-color: var(--ink) !important;
+  }
+  .bf__total .label {
+    margin-left: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .bf__cta {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+  .bf__msg {
+    color: var(--rust);
+  }
+  .bf__demo {
+    color: var(--rust);
+    font-size: 0.62rem;
+  }
+
+  @media (max-width: 900px) {
+    .bf__main,
+    .bf__side {
+      grid-column: 1 / -1;
+    }
+    .bf__side {
+      position: static;
+      margin-top: 3rem;
+    }
+    .bf__row,
+    .bf__row--3 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

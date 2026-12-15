@@ -1,0 +1,291 @@
+---
+/**
+ * Valoraciones de huéspedes — DEMOSTRACIÓN.
+ * No hay reseñas inventadas: la lista empieza vacía. El formulario no envía ni
+ * guarda nada. Guardarlas de verdad (solo huéspedes con reserva confirmada y con
+ * moderación) llegará con el motor de reservas o una base de datos.
+ */
+import type { Review } from '../data/reviews';
+import { reviews, demoReviews } from '../data/reviews';
+
+// El ejemplo solo aparece en local (npm run dev), nunca en la web publicada.
+const list: Review[] = reviews.length ? reviews : import.meta.env.DEV ? demoReviews : [];
+const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : null;
+---
+
+<section class="wrap home__block rv" id="valoraciones" aria-labelledby="t-valoraciones">
+  <div class="rv__head">
+    <h2 id="t-valoraciones" class="home__label">Valoraciones</h2>
+    {
+      avg !== null && (
+        <p class="rv__avg">
+          <span class="rv__avg-stars" aria-label={`Media ${avg.toFixed(1)} de 5`}>
+            {'★'.repeat(Math.round(avg))}
+            <span class="rv__off">{'★'.repeat(5 - Math.round(avg))}</span>
+          </span>
+          <span>
+            {avg.toFixed(1).replace('.', ',')} / 5 · {list.length} {list.length === 1 ? 'valoración' : 'valoraciones'}
+          </span>
+        </p>
+      )
+    }
+  </div>
+
+  {
+    list.length ? (
+      <ul class="rv__list">
+        {list.map((r) => (
+          <li>
+            <p class="rv__stars" aria-label={`${r.rating} de 5`}>
+              {'★'.repeat(r.rating)}
+              <span class="rv__off">{'★'.repeat(5 - r.rating)}</span>
+            </p>
+            <p class="rv__text">{r.text}</p>
+            <p class="label">
+              {r.name} · {r.date}
+            </p>
+            {r.demo && <p class="label rv__tag">Ejemplo · no es una reseña real</p>}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="rv__empty">Aún no hay valoraciones.</p>
+    )
+  }
+
+  <!-- Sin botón público: solo valoran huéspedes que ya se alojaron, con el enlace
+       personal que reciben por correo al terminar la estancia (/?valorar=<código>).
+       Demo: /?valorar=demo abre la ventana. Validar el código llegará con las reservas. -->
+  <dialog class="rv__dlg" data-rv aria-labelledby="t-rv-form">
+    <form class="rv__form" data-rv-form>
+      <div class="rv__bar">
+        <h3 id="t-rv-form" class="label">Valorar tu estancia</h3>
+        <button type="button" class="rv__close label" data-rv-close>Cerrar ✕</button>
+      </div>
+
+      <fieldset class="rv__rate">
+        <legend class="label">Puntuación</legend>
+        <div class="rv__stars-in">
+        {
+          [5, 4, 3, 2, 1].map((n) => (
+            <>
+              <input type="radio" name="rating" id={`rv-${n}`} value={n} required />
+              <label for={`rv-${n}`} aria-label={`${n} de 5`}>★</label>
+            </>
+          ))
+        }
+        </div>
+      </fieldset>
+
+      <label class="rv__field">
+        <span class="label">Nombre</span>
+        <input name="nombre" autocomplete="given-name" required />
+      </label>
+      <label class="rv__field">
+        <span class="label">Tu experiencia</span>
+        <textarea name="texto" rows="4" required></textarea>
+      </label>
+
+      <button class="btn btn--solid" type="submit">Enviar valoración <span aria-hidden="true">→</span></button>
+      <p class="label rv__msg" data-rv-msg hidden>Demo: aquí se enviaría la valoración para revisarla antes de publicarla.</p>
+      <p class="label rv__demo">Demo · no se envía ni se guarda ningún dato</p>
+    </form>
+  </dialog>
+</section>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-rv]');
+  if (dlg) {
+    const form = dlg.querySelector<HTMLFormElement>('[data-rv-form]')!;
+    const msg = dlg.querySelector<HTMLElement>('[data-rv-msg]')!;
+    // Se abre solo desde el enlace del correo posterior a la estancia.
+    if (new URLSearchParams(location.search).has('valorar')) {
+      msg.hidden = true;
+      dlg.showModal();
+    }
+    dlg.querySelector('[data-rv-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      msg.hidden = false; // Demo: no se envía nada
+    });
+  }
+</script>
+
+<style>
+  .rv {
+    padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+  .rv__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .rv__avg {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .rv__avg-stars {
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+  }
+  .rv__empty {
+    margin: 0;
+  }
+  .rv__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gutter);
+  }
+  .rv__list li {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border: 0;
+    background: var(--review-bg);
+    /* Texto oscuro para que se lea sobre el azul pastel */
+    color: var(--paper);
+  }
+  .rv__stars {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+  }
+  .rv__off {
+    opacity: 0.25;
+  }
+  .rv__tag {
+    margin: 0.5rem 0 0;
+    color: inherit;
+    font-size: 0.62rem;
+  }
+  .rv__text {
+    margin: 0 0 0.75rem;
+  }
+
+  /* Ventana emergente */
+  .rv__dlg {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100svh - 3rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-y: auto;
+  }
+  .rv__dlg::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .rv__dlg[open] {
+    animation: rv-in 0.5s var(--ease);
+  }
+  @keyframes rv-in {
+    from {
+      transform: translateY(1.5rem);
+      opacity: 0;
+    }
+  }
+  .rv__form {
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.25rem clamp(1.25rem, 4vw, 2rem) 2rem;
+  }
+  .rv__bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .rv__bar h3 {
+    margin: 0;
+  }
+  .rv__close {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+  }
+
+  /* Estrellas: radios en orden inverso para colorear hasta la elegida */
+  .rv__rate {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .rv__rate legend {
+    margin-bottom: 0.5rem;
+  }
+  .rv__stars-in {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  .rv__rate input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rv__rate label {
+    font-size: 1.75rem;
+    line-height: 1;
+    color: rgb(255 255 255 / 0.3);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .rv__rate label:hover,
+  .rv__rate label:hover ~ label,
+  .rv__rate input:checked ~ label {
+    color: var(--ink);
+  }
+  .rv__rate input:focus-visible + label {
+    outline: 1px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .rv__field {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .rv__field input,
+  .rv__field textarea {
+    width: 100%;
+    padding: 0.6rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    resize: vertical;
+  }
+  .rv__field input:focus,
+  .rv__field textarea:focus {
+    outline: none;
+    border-bottom-color: var(--rust);
+  }
+  .rv__msg,
+  .rv__demo {
+    margin: 0;
+    color: var(--rust);
+  }
+  .rv__demo {
+    font-size: 0.62rem;
+  }
+
+  @media (max-width: 800px) {
+    .rv__list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

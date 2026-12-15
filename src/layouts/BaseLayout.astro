@@ -1,0 +1,66 @@
+---
+import '@fontsource-variable/dm-sans';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Photo from '../components/Photo.astro';
+import ChatbotDemo from '../components/ChatbotDemo.astro';
+import { site } from '../data/site';
+import { photos } from '../data/photos';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'es' | 'en';
+}
+
+const {
+  title,
+  description = 'Casita Matamala. Casa de piedra en Matamala.',
+  lang = 'es',
+} = Astro.props;
+
+const fullTitle = title ? `${title} — ${site.name}` : site.name;
+---
+
+<!doctype html>
+<html lang={lang} class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#141513" />
+    <!-- Mientras la web esté en desarrollo no debe indexarse -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      document.documentElement.classList.replace('no-js', 'js');
+    </script>
+  </head>
+  <body>
+    <a class="skip sr-only" href="#main">Saltar al contenido</a>
+
+    <!-- Foto de fondo fija: la web flota encima como una hoja -->
+    <div class="backdrop" aria-hidden="true">
+      <Photo photo={photos.fresnoFachada} sizes="100vw" eager />
+    </div>
+
+    <div class="sheet">
+      <Header />
+      <main id="main">
+        <slot />
+      </main>
+      <Footer />
+    </div>
+
+    {site.chatbotEnabled && <ChatbotDemo />}
+
+    <script>
+      import '../scripts/reveal';
+    </script>
+  </body>
+</html>

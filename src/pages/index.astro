@@ -1,0 +1,259 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Photo from '../components/Photo.astro';
+import BookingCalendar from '../components/booking/BookingCalendar.astro';
+import BookingForm from '../components/booking/BookingForm.astro';
+import Reviews from '../components/Reviews.astro';
+import { photos, allPhotos } from '../data/photos';
+import { houseFacts } from '../data/house';
+import { site } from '../data/site';
+
+// Tira de galería: todas las fotos menos la de portada
+const hero = photos.porcheTerraza; // butacas amarillas bajo la pérgola (elegida por Bea)
+const strip = allPhotos.filter((p) => p.id !== hero.id);
+---
+
+<BaseLayout>
+  <!-- 1. Hueco a la izquierda con el título; foto interior hasta el borde derecho de la hoja -->
+  <section class="hero">
+    <h1 class="hero__title" data-reveal>Casita<br />Matamala</h1>
+    <figure class="hero__media">
+      <Photo photo={hero} sizes="(max-width: 800px) 100vw, 70vw" eager />
+    </figure>
+  </section>
+
+  <!-- 3. Información (izquierda, dos columnas) + reservas (derecha: calendario y resumen debajo) -->
+  <div class="wrap home__block home__split">
+    <section class="home__info" aria-labelledby="t-casa">
+      <h2 id="t-casa" class="sr-only">Información</h2>
+      <dl class="facts" data-reveal>
+        {
+          houseFacts.map((f) => (
+            <div>
+              <dt class="label">{f.label}</dt>
+              <dd class:list={{ 'is-pending': f.value === null }}>{f.value ?? 'Pendiente'}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="home__ai">
+        Puedes usar {site.assistantName}, nuestro asistente de IA, para resolver dudas sobre la casa, la zona y qué hacer por Segovia.
+        <button type="button" class="home__ai-link" data-bot-open>Hablar con {site.assistantName} <span aria-hidden="true">→</span></button>
+      </p>
+    </section>
+
+    <section class="home__book" aria-labelledby="t-reservar">
+      <h2 id="t-reservar" class="sr-only">Reservar</h2>
+      <div data-reveal><BookingCalendar /></div>
+    </section>
+  </div>
+
+  <!-- 5. Tira de galería: lleva a la galería completa -->
+  <section class="home__block home__block--strip" aria-labelledby="t-galeria">
+    <div class="wrap home__strip-head">
+      <h2 id="t-galeria" class="home__label">Galería</h2>
+      <a class="home__more" href="/galeria">Ver completa <span aria-hidden="true">→</span></a>
+    </div>
+    <a class="strip" href="/galeria" aria-label="Ver la galería completa" data-strip-track>
+      {strip.map((p) => <Photo photo={p} sizes="(max-width: 800px) 60vw, 25vw" class="strip__img" />)}
+    </a>
+    <!-- Flechas debajo de la tira: una a cada extremo -->
+    <div class="wrap strip__nav">
+      <button type="button" data-strip="-1" aria-label="Fotos anteriores">←</button>
+      <button type="button" data-strip="1" aria-label="Fotos siguientes">→</button>
+    </div>
+  </section>
+
+  <!-- 6. Valoraciones de huéspedes (demo) -->
+  <Reviews />
+
+  <BookingForm />
+</BaseLayout>
+
+<script>
+  // Flechas de la tira de galería
+  const track = document.querySelector<HTMLElement>('[data-strip-track]');
+  document.querySelectorAll<HTMLButtonElement>('[data-strip]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!track) return;
+      track.scrollBy({ left: Number(b.dataset.strip) * track.clientWidth * 0.75, behavior: 'smooth' });
+    }),
+  );
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(14rem, 30%) 1fr;
+    align-items: center;
+    padding-top: clamp(0.5rem, 1.5vw, 1.5rem);
+  }
+  .hero__title {
+    padding-left: calc(var(--gutter) * 2); /* sangrado a la izquierda */
+    padding-right: var(--gutter);
+    font-size: clamp(1.35rem, 1.05rem + 1vw, 2rem);
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+  }
+  .hero__media {
+    margin: 0;
+    height: clamp(22rem, 72svh, 52rem);
+    overflow: hidden;
+  }
+
+  :global(.home__block) {
+    padding-top: clamp(3.5rem, 7vw, 7rem);
+  }
+  :global(.home__label) {
+    font-size: var(--fs-label);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding-bottom: 1.25rem;
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Características */
+  .home__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: clamp(2.5rem, 6vw, 7rem);
+    align-items: start;
+  }
+  /* La columna de información ocupa toda la altura y la frase de IA queda abajo */
+  .home__info {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .home__ai {
+    margin: auto 0 0;
+    padding-top: clamp(3rem, 6vw, 5rem);
+    max-width: none; /* hasta el final de la segunda columna de características */
+  }
+  .home__ai-link {
+    display: table;
+    margin-top: 0.75rem;
+    padding: 0 0 0.2rem;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .home__ai-link:hover {
+    border-bottom-color: transparent;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem var(--gutter);
+    margin: 0;
+  }
+  .facts dt {
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0.6rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 400;
+  }
+  .facts dd.is-pending {
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+
+  /* Tira de galería */
+  .home__block--strip {
+    padding-bottom: clamp(3rem, 6vw, 6rem);
+  }
+  .home__strip-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .home__strip-head {
+    justify-content: flex-start !important;
+    gap: 1.5rem;
+  }
+  .home__more {
+    font-size: var(--fs-label);
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .home__more:hover {
+    text-decoration-color: transparent;
+  }
+  .home__strip-head .home__label {
+    border: 0;
+    margin: 0;
+  }
+  .strip__nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1rem;
+  }
+  .strip__nav button {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1.25rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: opacity 0.3s;
+  }
+  .strip__nav button:hover {
+    opacity: 0.5;
+  }
+  .strip {
+    display: flex;
+    scroll-behavior: smooth;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+  .strip :global(picture) {
+    flex: 0 0 auto;
+    width: clamp(13rem, 22vw, 22rem);
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .strip :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 900px) {
+    .home__split {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 800px) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+    .hero__title {
+      padding: 0.5rem var(--gutter) 1.5rem calc(var(--gutter) * 1.5);
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+    }
+    .hero__media {
+      height: 58svh;
+    }
+    .facts {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

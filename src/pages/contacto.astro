@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+
+// Contacto mínimo: WhatsApp, llamada y correo. Sin formulario
+// (el formulario solo existe al finalizar la reserva).
+const phone = site.phone;
+const waHref = phone ? `https://wa.me/${phone.replace(/\D/g, '')}` : null;
+const telHref = phone ? `tel:${phone}` : null;
+// '+34670641932' → '670 641 932'
+const phoneShown = phone ? phone.replace(/^\+34/, '').replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') : null;
+const items = [
+  { label: 'WhatsApp', value: phone ? 'Escribir por WhatsApp' : 'Pendiente', href: waHref, external: true },
+  { label: 'Teléfono', value: phoneShown ?? 'Pendiente', href: telHref, external: false },
+  { label: 'Correo', value: site.email, href: `mailto:${site.email}`, external: false },
+];
+---
+
+<BaseLayout title="Contacto" description="Contacta con Casita Matamala por WhatsApp, teléfono o correo.">
+  <section class="ct wrap">
+    <h1 class="sr-only">Contacto</h1>
+    <ul class="ct__list">
+      {
+        items.map((i) => (
+          <li>
+            <span class="label">{i.label}</span>
+            {i.href ? (
+              <a
+                class="link ct__value"
+                href={i.href}
+                {...(i.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {i.value}
+              </a>
+            ) : (
+              <span class="ct__value">{i.value}</span>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .ct {
+    min-height: 60svh;
+    display: grid;
+    align-content: center;
+    padding-block: clamp(3rem, 8vw, 8rem);
+  }
+  .ct__list {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    width: 100%;
+    max-width: 40rem;
+    border-top: 1px solid var(--line);
+  }
+  .ct__list li {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ct__value {
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  }
+</style>

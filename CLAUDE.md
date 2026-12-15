@@ -1,0 +1,87 @@
+# CLAUDE.md — Instrucciones permanentes del proyecto Casita Matamala
+
+Web profesional para **Casita Matamala**, casa rural de alquiler vacacional. Dirección creativa: Bea (diseñadora gráfica). Propietario: su padre.
+
+## Pila técnica
+
+- **Astro + TypeScript**, HTML, CSS y JavaScript sin frameworks de UI.
+- Salida **estática**; alojamiento previsto en **Cloudflare Pages**.
+- **Supabase** solo cuando haga falta (panel privado, base de conocimiento).
+- Integraciones externas por **API o widget** (motor de reservas, IA).
+- Principios: simplicidad, rendimiento, seguridad, mantenimiento fácil y **coste recurrente mínimo**.
+- No añadir frameworks, dependencias ni servicios sin una razón clara. Proponer antes de instalar.
+
+## Reglas que no se pueden saltar
+
+1. **Privacidad de la ubicación.** Nunca publicar ni guardar en el repositorio la dirección exacta, coordenadas, instrucciones de acceso ni fotos que permitan localizar la casa (por ejemplo, la fachada a la calle o capturas de mapa). Solo se puede decir "Matamala". Esa información solo la recibe el huésped tras confirmar la reserva, a través del proveedor de reservas: **la guía de llegada en PDF se envía por correo y se ofrece para descargar en la confirmación** (decisión de Bea), nunca desde el repositorio ni una URL pública.
+2. **Fotos.** Usar solo fotografías reales de la casa. No sustituir por stock ni retocar su contenido sin autorización. Antes de añadir una foto al repositorio, eliminar sus metadatos EXIF/GPS.
+3. **Secretos.** Claves y credenciales solo en variables de entorno (`.env`, `.dev.vars`), nunca en git. Las claves de IA y de reservas viven solo en el servidor, nunca con prefijo `PUBLIC_`.
+4. **No inventar datos**: ni legales, ni fiscales, ni licencias turísticas, ni precios, ni capacidad, ni políticas. Mostrar "Pendiente" hasta que se faciliten.
+5. **Costes.** No contratar servicios, activar suscripciones, comprar ni usar APIs de pago sin aprobación explícita. Toda propuesta de integración indica: coste mensual, coste por uso, comisiones, limitaciones, alternativas gratuitas y qué pasa si se deja de pagar.
+6. **Publicación.** No desplegar a producción ni conectar el dominio sin autorización. La web lleva `noindex` mientras esté en desarrollo.
+7. **GitHub.** Repositorio privado e independiente. No tocar otros repositorios de la cuenta. Commits descriptivos en español.
+
+## Reglas estéticas (dirección creativa)
+
+- Editorial, contemporánea, ultra visual. Más cerca de arquitectura o alojamiento boutique que de "casa rural".
+- Tipografía **DM Sans** (decisión de Bea; el favicon sigue siendo una M de Montserrat Bold). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
+- **La web es una hoja clara que flota sobre una foto de fondo fija** (como la referencia), con margen alrededor.
+- **Títulos pequeños, en MAYÚSCULAS, peso fino y espaciados.** Nada de títulos enormes ni palabras en negrita.
+- Ordenador: sin botón de menú; navegación en texto Inicio · Galería · Contacto y botón Reservar. El menú desplegable solo en móvil.
+- **Sin cremas ni beiges.** Paleta actual: hoja marrón chocolate `#1e100b`, texto blanco, acento cálido `#f2a98c` para avisos, botón Reservar activo naranja marrón `#b8642a`.
+- **Botones rectangulares** (radio 0) o enlaces de texto subrayados. Nada de botones "pill".
+- Sin sombras innecesarias, sin exceso de tarjetas, sin iconos decorativos, sin estética de app.
+- **Sin líneas divisorias** (`--line: transparent`). Sin botón Reservar en la cabecera (la reserva está en la portada). Pie sin "©": solo enlaces legales.
+- Botón del asistente: círculo **azul pastel** (`--sky`) con una carita feliz. Tira de galería con flechas debajo, sin recuadro, una en cada extremo. El bloque de características no lleva título visible (Bea quitó "Información"; queda solo para lectores de pantalla). Debajo, frase y enlace que abre el asistente de IA, que se llama **IAlf** (`site.assistantName`).
+- Calendario: un solo mes a la vista, sin la palabra "Reservar" encima; la selección se mantiene al cambiar de mes. El botón Reservar se pone naranja marrón (`--berry`) cuando hay entrada y salida elegidas.
+- El formulario de datos de la reserva es una **ventana emergente** centrada (no pantalla completa); se cierra con ✕, Escape o clic fuera. Fondo blanco y letras marrones, sin barra de scroll visible, sin indicador de pasos: empieza directamente en "Tus datos".
+- Móvil: Inicio, Galería y Contacto van dentro del botón de **tres líneas** (se convierte en X al abrir).
+- **Hoja marrón chocolate** (`--paper: #1e100b`) y **todo el texto, flechas y líneas en blanco** (sin grises; lo no disponible del calendario va tachado). Ventanas emergentes con el mismo fondo.
+- Favicon: "M" de Montserrat Bold en negro, sin fondo (`public/favicon.svg`, trazada como vector).
+- Botón flotante circular del asistente abajo a la derecha (simulación hasta la fase 5; `site.chatbotEnabled`).
+- Navegación: Inicio · Galería · Qué hacer · Contacto. **Qué hacer** (`/que-hacer`, datos en `src/data/plans.ts`) tiene Restaurantes, Tiendas y Qué ver de la guía de Bea, en español y con sus enlaces; en ordenador tres columnas, en móvil pestañas arriba y solo la sección elegida (Restaurantes por defecto). Debajo, tira con fotos de Segovia, La Granja y Sotosalbos de Wikimedia Commons (licencia libre, siempre con crédito de autor y licencia; ahora enlazadas desde Commons, antes de publicar descargarlas con permiso y servirlas desde la web). Nunca incluir el enlace de ubicación de la casa; nunca copiar de esa guía cómo llegar, la puerta, la caja de llaves ni códigos.
+- Contacto: solo WhatsApp, teléfono y correo (casamatazuela@gmail.com). Sin formulario: el único formulario es el de datos/factura al finalizar la reserva.
+- **Portada** (orden fijado por Bea): hueco a la izquierda con "CASITA MATAMALA" sangrado y pequeño, foto de la terraza con las butacas amarillas (`porcheTerraza`) hasta el borde derecho de la hoja (sin animación) → debajo, a la izquierda "Información" (características en 2 columnas) y a la derecha el calendario con el resumen de reserva debajo (en móvil, uno tras otro) → tira de galería que enlaza a /galeria → valoraciones de huéspedes (cada una en un recuadro con línea negra de 1 px que se ajusta a su contenido y fondo azul pastel `#a9d4ee` y texto marrón, decisión de Bea; demo; sin botón público: solo valoran huéspedes que ya se alojaron, con el enlace que reciben por correo al terminar la estancia; nunca reseñas inventadas). **Cero textos** explicativos sobre la casa.
+- **Galería** agrupada por espacios (Exterior, Salón, Cocina, Dormitorios, Baño, Jardín, Entorno; solo los que tengan fotos), sin animaciones en las imágenes.
+- Sin mini título/marca pequeña en cabecera ni pie.
+- Poco texto, mucho espacio, jerarquías claras, fotos grandes y composiciones asimétricas.
+- Animaciones sutiles; respetar `prefers-reduced-motion`.
+- No copiar literalmente las webs de referencia: interpretar su lenguaje.
+
+## Estructura
+
+```
+src/
+  assets/photos/     Fotos reales (sin EXIF). Astro genera AVIF/WebP.
+  components/        Componentes reutilizables (Header, Footer, Photo)
+  components/booking/ Calendario (paso 1) y formulario de datos (paso 2), ambos demo
+  data/              site.ts (datos públicos) y photos.ts (catálogo de fotos)
+  layouts/           BaseLayout
+  pages/             index, galeria, contacto, legal/[slug], 404
+  scripts/           reveal.ts (animaciones de entrada)
+  styles/global.css  Tokens de diseño y utilidades
+docs/                Planificación y dirección visual
+```
+
+- Las imágenes se usan siempre con `<Photo>` (nunca `<img>` directo).
+- El botón **Reservar** apunta a `/#reservar` (constante `BOOKING_ANCHOR`).
+- i18n preparado en `astro.config.mjs`: español por defecto, inglés en `/en/` cuando exista contenido.
+
+## Fases
+
+1. Configuración técnica, repositorio, entorno local y estructura. ← **actual**
+2. Análisis de referencias y diseño de la landing.
+3. Galería, contacto y responsive.
+4. Motor de reservas, pagos y correos (comparativa antes de contratar).
+5. Asistente de IA y base de conocimiento.
+6. Panel privado `/admin` (primero arquitectura, esperar aprobación).
+7. SEO, seguridad, textos legales y pruebas.
+8. Publicación y dominio (solo con autorización).
+
+Cada fase se revisa con Bea antes de pasar a la siguiente. Explicar las decisiones de forma sencilla.
+
+## Comandos
+
+- `npm run dev` — servidor local en http://localhost:4321
+- `npm run build` — comprueba tipos y genera `dist/`
+- `npm run preview` — sirve la build localmente

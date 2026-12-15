@@ -1,0 +1,33 @@
+# Dependencias y build
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Variables de entorno y secretos (NUNCA subir)
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+
+# Información privada de la casa (dirección exacta, acceso, documentos internos)
+private/
+*.docx
+*.pptx
+*.pdf
+
+# Logs y sistema
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor (se mantienen solo las recomendaciones compartidas)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

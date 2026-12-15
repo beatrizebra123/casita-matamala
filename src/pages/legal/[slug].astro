@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { legalPages } from '../../data/site';
+
+export function getStaticPaths() {
+  return legalPages.map((p) => ({ params: { slug: p.slug }, props: { title: p.title } }));
+}
+
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <article class="lg wrap">
+    <p class="label muted">Legal</p>
+    <h1 class="lg__title">{title}</h1>
+    <p class="muted">
+      Documento pendiente. El texto definitivo se incorporará cuando la propiedad lo facilite y haya sido revisado.
+      No se publicarán datos legales, fiscales ni licencias sin verificar.
+    </p>
+  </article>
+</BaseLayout>
+
+<style>
+  .lg {
+    padding-top: clamp(1.5rem, 4vw, 4rem);
+    padding-bottom: var(--section);
+    display: grid;
+    gap: 2rem;
+    max-width: 56rem;
+    margin-left: 0;
+  }
+  .lg__title {
+    font-size: var(--fs-h2);
+  }
+</style>
