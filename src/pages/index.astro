@@ -55,28 +55,32 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
     </section>
   </div>
 
-  <!-- 5. Tira de galería: lleva a la galería completa -->
-  <section class="home__block home__block--strip" aria-labelledby="t-galeria">
-    <div class="wrap home__strip-head">
-      <h2 id="t-galeria" class="home__label">Galería</h2>
-      <a class="home__more" href={url("/galeria")}>Ver completa <span aria-hidden="true">→</span></a>
-    </div>
-    <a class="strip" href={url("/galeria")} aria-label="Ver la galería completa" data-strip-track>
-      {strip.map((p) => <Photo photo={p} sizes="(max-width: 800px) 60vw, 25vw" class="strip__img" />)}
-    </a>
-    <!-- Flechas debajo de la tira: una a cada extremo -->
-    <div class="wrap strip__nav">
-      <button type="button" data-strip="-1" aria-label="Fotos anteriores">←</button>
-      <button type="button" data-strip="1" aria-label="Fotos siguientes">→</button>
-    </div>
-  </section>
+  <!-- 5 y 6. Galería y mapa de la zona, uno al lado del otro (decisión de Bea; en móvil, uno debajo del otro) -->
+  <div class="wrap home__duo">
+    <!-- Tira de galería: lleva a la galería completa -->
+    <section class="home__block home__block--strip" aria-labelledby="t-galeria">
+      <div class="home__strip-head">
+        <h2 id="t-galeria" class="home__label">Galería</h2>
+        <a class="home__more" href={url("/galeria")}>Ver completa <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="strip" href={url("/galeria")} aria-label="Ver la galería completa" data-strip-track>
+        {strip.map((p) => <Photo photo={p} sizes="(max-width: 800px) 60vw, 20vw" class="strip__img" />)}
+      </a>
+      <!-- Flechas debajo de la tira: una a cada extremo -->
+      <div class="strip__nav">
+        <button type="button" data-strip="-1" aria-label="Fotos anteriores">←</button>
+        <button type="button" data-strip="1" aria-label="Fotos siguientes">→</button>
+      </div>
+    </section>
 
-  <!-- 6. Mapa de la zona (Matabuena y Matamala). Mapa estático con un círculo
-       alrededor de la zona: nunca señalar la casa. -->
-  <section class="wrap home__block home__map" aria-labelledby="t-zona">
-    <h2 id="t-zona" class="home__label">La zona</h2>
-    <ZoneMap />
-  </section>
+    <!-- Mapa estático de la zona con un círculo alrededor: nunca señalar la casa -->
+    <section class="home__block home__map" aria-labelledby="t-zona">
+      <div class="home__strip-head">
+        <h2 id="t-zona" class="home__label">La zona</h2>
+      </div>
+      <ZoneMap />
+    </section>
+  </div>
 
   <!-- 7. Valoraciones de huéspedes (demo) -->
   <Reviews />
@@ -236,12 +240,27 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   .strip__nav button:hover {
     opacity: 0.5;
   }
+  .home__duo {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+  .home__map :global(.zona-wrap) {
+    margin: 0;
+    max-width: none;
+  }
+  @media (max-width: 900px) {
+    .home__duo {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
   .strip {
     display: flex;
     scroll-behavior: smooth;
     gap: 0.5rem;
     overflow-x: auto;
-    padding-inline: var(--gutter);
     scrollbar-width: none;
   }
   .strip::-webkit-scrollbar {
@@ -249,7 +268,7 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   }
   .strip :global(picture) {
     flex: 0 0 auto;
-    width: clamp(13rem, 22vw, 22rem);
+    width: clamp(12rem, 17vw, 17rem);
     height: auto;
     aspect-ratio: 4 / 3;
   }
