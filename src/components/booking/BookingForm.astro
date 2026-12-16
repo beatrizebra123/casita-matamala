@@ -3,7 +3,9 @@
  * Paso 2 de la reserva: datos del huésped y facturación — DEMOSTRACIÓN.
  * No envía ni guarda datos. En la fase 4 este paso lo resolverá el proveedor
  * de reservas (o su API), que es quien debe tratar documentos de identidad y pagos.
- * Los campos de documento responden al registro obligatorio de viajeros en España.
+ * Los campos responden al registro obligatorio de viajeros (RD 933/2021, anexo I,
+ * SES.HOSPEDAJES): un bloque por huésped. Los datos de pago (tipo, titular, fecha)
+ * los aporta la pasarela de pago; nunca se piden ni guardan aquí números de tarjeta.
  */
 import { legalPages, url } from '../../data/site';
 const terms = legalPages.find((p) => p.slug === 'terminos')!;
@@ -18,40 +20,93 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
 
   <form class="bf__grid" data-bf-form>
     <div class="bf__main">
-      <fieldset>
-        <legend class="label">Titular de la reserva</legend>
-        <div class="bf__row">
-          <label><span class="label">Nombre</span><input name="nombre" autocomplete="given-name" required /></label>
-          <label><span class="label">Apellidos</span><input name="apellidos" autocomplete="family-name" required /></label>
-        </div>
-        <div class="bf__row bf__row--3">
-          <label>
-            <span class="label">Documento</span>
-            <select name="tipo_doc" required>
-              <option value="dni">DNI</option>
-              <option value="nie">NIE</option>
-              <option value="pasaporte">Pasaporte</option>
+      <!--
+        Datos de cada huésped según el registro de viajeros del Ministerio del Interior
+        (RD 933/2021, anexo I; comunicación a SES.HOSPEDAJES en 24 h). Se genera un bloque
+        por huésped a partir de la plantilla. Estos datos NUNCA se guardan en el navegador
+        ni en el repositorio: en producción van cifrados al proveedor de reservas/servidor.
+      -->
+      <p class="bf__note">
+        La ley española (registro de viajeros del Ministerio del Interior) nos obliga a pedir estos datos de cada huésped.
+        Los menores de 14 años no necesitan documento.
+      </p>
+      <div data-guests-list></div>
+
+      <template data-guest-tpl>
+        <fieldset class="bf__guest" data-guest>
+          <legend class="label" data-guest-title>Huésped</legend>
+          <div class="bf__row bf__row--3">
+            <label><span class="label">Nombre</span><input data-f="nombre" autocomplete="off" required /></label>
+            <label><span class="label">Primer apellido</span><input data-f="apellido1" autocomplete="off" required /></label>
+            <label><span class="label">Segundo apellido</span><input data-f="apellido2" autocomplete="off" /></label>
+          </div>
+          <div class="bf__row bf__row--3">
+            <label>
+              <span class="label">Sexo</span>
+              <select data-f="sexo" required>
+                <option value="" selected disabled>Elegir</option>
+                <option value="M">Mujer</option>
+                <option value="H">Hombre</option>
+                <option value="O">Otro</option>
+              </select>
+            </label>
+            <label><span class="label">Fecha de nacimiento</span><input data-f="nacimiento" type="date" required /></label>
+            <label><span class="label">Nacionalidad</span><input data-f="nacionalidad" autocomplete="off" required /></label>
+          </div>
+          <div class="bf__row bf__row--3" data-doc>
+            <label>
+              <span class="label">Documento</span>
+              <select data-f="tipo_doc" required>
+                <option value="DNI">DNI</option>
+                <option value="NIE">NIE / TIE</option>
+                <option value="PAS">Pasaporte</option>
+                <option value="OTRO">Otro documento</option>
+              </select>
+            </label>
+            <label><span class="label">Número de documento</span><input data-f="num_doc" autocomplete="off" required /></label>
+            <label data-soporte>
+              <span class="label">Número de soporte</span>
+              <input data-f="soporte" autocomplete="off" placeholder="Ej.: ABC123456" required />
+            </label>
+          </div>
+          <p class="bf__help" data-soporte-help>
+            El número de soporte está en el DNI o NIE (en el DNI aparece como «Núm. soporte» o IDESP). No es el número del documento.
+          </p>
+          <label data-parentesco hidden>
+            <span class="label">Parentesco con el titular (menor de edad)</span>
+            <select data-f="parentesco">
+              <option value="" selected disabled>Elegir</option>
+              <option>Hijo/a</option>
+              <option>Nieto/a</option>
+              <option>Sobrino/a</option>
+              <option>Hermano/a</option>
+              <option>Tutelado/a</option>
+              <option>Otro</option>
             </select>
           </label>
-          <label><span class="label">Número</span><input name="num_doc" autocomplete="off" required /></label>
-          <label><span class="label">Fecha de nacimiento</span><input name="nacimiento" type="date" autocomplete="bday" required /></label>
-        </div>
-        <div class="bf__row bf__row--3">
-          <label><span class="label">Nacionalidad</span><input name="nacionalidad" autocomplete="country-name" required /></label>
-          <label><span class="label">Correo</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label><span class="label">Teléfono</span><input name="telefono" type="tel" autocomplete="tel" required /></label>
-        </div>
-      </fieldset>
 
-      <fieldset>
-        <legend class="label">Dirección</legend>
-        <label><span class="label">Calle y número</span><input name="direccion" autocomplete="street-address" required /></label>
-        <div class="bf__row bf__row--3">
-          <label><span class="label">Código postal</span><input name="cp" autocomplete="postal-code" required /></label>
-          <label><span class="label">Ciudad</span><input name="ciudad" autocomplete="address-level2" required /></label>
-          <label><span class="label">País</span><input name="pais" autocomplete="country-name" required /></label>
-        </div>
-      </fieldset>
+          <!-- Contacto: obligatorio para el titular, opcional para el resto -->
+          <div class="bf__row bf__row--3" data-contact>
+            <label><span class="label">Correo</span><input data-f="email" type="email" autocomplete="off" /></label>
+            <label><span class="label">Teléfono móvil</span><input data-f="movil" type="tel" autocomplete="off" /></label>
+            <label><span class="label">Teléfono fijo (opcional)</span><input data-f="fijo" type="tel" autocomplete="off" /></label>
+          </div>
+
+          <!-- Residencia habitual -->
+          <label class="bf__check" data-same-wrap>
+            <input type="checkbox" data-same checked />
+            <span>Vive en la misma dirección que el titular</span>
+          </label>
+          <div data-address>
+            <label><span class="label">Dirección de residencia</span><input data-f="direccion" autocomplete="off" required /></label>
+            <div class="bf__row bf__row--3">
+              <label><span class="label">Código postal</span><input data-f="cp" autocomplete="off" required /></label>
+              <label><span class="label">Localidad</span><input data-f="localidad" autocomplete="off" required /></label>
+              <label><span class="label">País</span><input data-f="pais" autocomplete="off" required /></label>
+            </div>
+          </div>
+        </fieldset>
+      </template>
 
       <fieldset>
         <label class="bf__check">
@@ -96,7 +151,7 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
       </label>
 
       <button class="btn btn--solid bf__cta" type="submit">Continuar al pago <span aria-hidden="true">→</span></button>
-      <p class="bf__msg label" data-bf-msg hidden>Demo: aquí se abriría el pago seguro del proveedor. Tras confirmar, recibirás por correo la guía de llegada en PDF, también descargable desde la confirmación.</p>
+      <p class="bf__msg label" data-bf-msg hidden>Demo: aquí se abriría el pago seguro del proveedor. Al confirmarse, esas fechas se tachan en el calendario y recibirás por correo la guía de llegada en PDF, también descargable desde la confirmación.</p>
       <p class="bf__demo label">Demo · no se envía ni se guarda ningún dato</p>
     </aside>
   </form>
@@ -110,8 +165,91 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
     const invoice = dlg.querySelector<HTMLElement>('[data-invoice]')!;
     const toggle = dlg.querySelector<HTMLInputElement>('[data-invoice-toggle]')!;
 
+    const list = dlg.querySelector<HTMLElement>('[data-guests-list]')!;
+    const tpl = dlg.querySelector<HTMLTemplateElement>('[data-guest-tpl]')!;
+    let booking: { start?: string; end?: string } = {};
+
+    // Edad en años a la fecha de hoy
+    const age = (iso: string) => {
+      if (!iso) return 99;
+      const b = new Date(iso);
+      const n = new Date();
+      let a = n.getFullYear() - b.getFullYear();
+      if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
+      return a;
+    };
+
+    function setupGuest(block: HTMLElement, i: number) {
+      const titular = i === 0;
+      block.querySelector('[data-guest-title]')!.textContent = titular ? 'Huésped 1 · titular de la reserva' : `Huésped ${i + 1}`;
+      // Nombres de campo únicos por huésped (h1_nombre, h2_nombre...)
+      block.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-f]').forEach((el) => {
+        el.name = `h${i + 1}_${el.dataset.f}`;
+      });
+      const email = block.querySelector<HTMLInputElement>('[data-f="email"]')!;
+      const movil = block.querySelector<HTMLInputElement>('[data-f="movil"]')!;
+      const sameWrap = block.querySelector<HTMLElement>('[data-same-wrap]')!;
+      const same = block.querySelector<HTMLInputElement>('[data-same]')!;
+      const address = block.querySelector<HTMLElement>('[data-address]')!;
+      const birth = block.querySelector<HTMLInputElement>('[data-f="nacimiento"]')!;
+      const docRow = block.querySelector<HTMLElement>('[data-doc]')!;
+      const docType = block.querySelector<HTMLSelectElement>('[data-f="tipo_doc"]')!;
+      const soporte = block.querySelector<HTMLElement>('[data-soporte]')!;
+      const soporteHelp = block.querySelector<HTMLElement>('[data-soporte-help]')!;
+      const parentesco = block.querySelector<HTMLElement>('[data-parentesco]')!;
+
+      if (titular) {
+        email.required = movil.required = true;
+        email.autocomplete = 'email';
+        movil.autocomplete = 'tel';
+        sameWrap.remove();
+      } else {
+        block.querySelector<HTMLElement>('[data-contact]')!.querySelectorAll('.label').forEach((l) => {
+          if (!l.textContent!.includes('opcional')) l.textContent += ' (opcional)';
+        });
+      }
+
+      const req = (wrap: HTMLElement, on: boolean) =>
+        wrap.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((el) => {
+          if (el.dataset.f !== 'apellido2' && el.dataset.f !== 'fijo') el.required = on;
+        });
+
+      const update = () => {
+        const years = age(birth.value);
+        const needsDoc = years >= 14;
+        const hasSoporte = docType.value === 'DNI' || docType.value === 'NIE';
+        docRow.hidden = !needsDoc;
+        req(docRow, needsDoc);
+        soporte.hidden = soporteHelp.hidden = !needsDoc || !hasSoporte;
+        soporte.querySelector('input')!.required = needsDoc && hasSoporte;
+        // Parentesco: obligatorio si el huésped es menor de edad (no aplica al titular)
+        const minor = !titular && years < 18;
+        parentesco.hidden = !minor;
+        parentesco.querySelector('select')!.required = minor;
+        if (!titular) {
+          address.hidden = same.checked;
+          req(address, !same.checked);
+        }
+      };
+      [birth, docType, same].forEach((el) => el.addEventListener('change', update));
+      update();
+    }
+
+    function buildGuests(n: number) {
+      // Conserva lo ya escrito si cambia el número de huéspedes
+      while (list.children.length > n) list.lastElementChild!.remove();
+      for (let i = list.children.length; i < n; i++) {
+        const frag = tpl.content.cloneNode(true) as DocumentFragment;
+        const block = frag.querySelector<HTMLElement>('[data-guest]')!;
+        list.append(frag);
+        setupGuest(block, i);
+      }
+    }
+
     document.addEventListener('booking:open', (e) => {
       const d = (e as CustomEvent).detail as Record<string, string | number>;
+      booking = { start: String(d.start ?? ''), end: String(d.end ?? '') };
+      buildGuests(Math.max(1, Number(d.guests) || 1));
       for (const [k, v] of Object.entries(d)) {
         dlg.querySelectorAll<HTMLElement>(`[data-s="${k}"]`).forEach((el) => (el.textContent = String(v)));
       }
@@ -138,6 +276,11 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       msg.hidden = false; // Demo: no se envía nada
+      // Demo: al confirmar, las fechas quedan ocupadas (tachadas) en el calendario.
+      // En producción lo hará el proveedor de reservas al confirmarse el pago.
+      if (booking.start && booking.end) {
+        document.dispatchEvent(new CustomEvent('booking:confirmed', { detail: booking }));
+      }
     });
   }
 </script>
@@ -222,6 +365,20 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
   .bf__title {
     margin: 0;
     font-size: var(--fs-h2);
+  }
+  .bf__note,
+  .bf__help {
+    margin: 0 0 1.5rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .bf__help {
+    margin: -0.5rem 0 1rem;
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+  .bf [hidden] {
+    display: none !important;
   }
   fieldset {
     display: grid;

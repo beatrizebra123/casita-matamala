@@ -78,6 +78,26 @@
       if ((d.getDate() * 7 + d.getMonth() * 13) % 29 < 3) busy.add(key(d));
     }
     const isBusy = (d: Date) => busy.has(key(d));
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    // Fechas reservadas → tachadas automáticamente.
+    // Demo: llega el evento `booking:confirmed` del formulario y se marcan al momento.
+    // Producción (fase 4): el proveedor de reservas bloquea esas noches al confirmarse
+    // el pago y el calendario las lee de su disponibilidad al cargar, así todos los
+    // visitantes las ven tachadas. Las que bloquee el propietario en /gestion, igual.
+    document.addEventListener('booking:confirmed', (e) => {
+      const { start, end } = (e as CustomEvent).detail as { start: string; end: string };
+      const d = new Date(`${start}T00:00`);
+      const last = new Date(`${end}T00:00`);
+      while (d < last) {
+        busy.add(key(d)); // la noche del día de salida queda libre
+        d.setDate(d.getDate() + 1);
+      }
+      checkIn = checkOut = null;
+      hint.textContent = 'Fechas reservadas';
+      render();
+    });
     const rangeBusy = (a: Date, b: Date) => {
       const d = new Date(a);
       while (d < b) {
@@ -176,6 +196,8 @@
             checkOut: fmtLong.format(checkOut),
             nights: diff(checkIn, checkOut),
             guests: Number(guests.value),
+            start: iso(checkIn),
+            end: iso(checkOut),
           },
         }),
       );
