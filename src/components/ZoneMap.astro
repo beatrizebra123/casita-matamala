@@ -49,44 +49,46 @@
     width: 100%;
     height: auto;
     overflow: hidden;
+    /* Fondo blanco (decisión de Bea); trazos y textos en marrón */
+    background: #fff;
   }
   .zona__rio path {
     fill: none;
-    stroke: var(--sky);
-    stroke-opacity: 0.55;
+    stroke: #6fb3dc;
+    stroke-opacity: 0.8;
     stroke-width: 1.4;
   }
   .zona__via path {
     fill: none;
-    stroke: #fff;
-    stroke-opacity: 0.18;
+    stroke: var(--paper);
+    stroke-opacity: 0.22;
     stroke-width: 1.2;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
   .zona__via--main path {
-    stroke: var(--rust);
-    stroke-opacity: 0.6;
+    stroke: var(--berry);
+    stroke-opacity: 0.75;
     stroke-width: 2.2;
   }
   .zona__area {
     fill: var(--sky);
-    fill-opacity: 0.16;
-    stroke: var(--sky);
+    fill-opacity: 0.35;
+    stroke: #6fb3dc;
     stroke-width: 2;
   }
   .zona__pueblo circle {
-    fill: #fff;
+    fill: var(--paper);
     fill-opacity: 0.7;
   }
   .zona__pueblo text {
-    fill: #fff;
-    fill-opacity: 0.7;
+    fill: var(--paper);
+    fill-opacity: 0.75;
     font-size: 15px;
     letter-spacing: 0.02em;
   }
   .zona__pueblo--foco circle {
-    fill: #fff;
+    fill: var(--paper);
     fill-opacity: 1;
   }
   .zona__pueblo--foco text {
