@@ -6,8 +6,8 @@
 
 :root {
   /* Color */
-  --paper: #1e100b; /* Hoja marrón chocolate (decisión de Bea) */
-  --paper-2: #3a2219; /* Marrón más claro: rango del calendario */
+  --paper: #2b1a12; /* Hoja marrón chocolate (decisión de Bea) */
+  --paper-2: #47291e; /* Marrón más claro: rango del calendario */
   --ink: #ffffff; /* Texto, flechas y líneas en blanco */
   --ink-soft: #ffffff;
   --muted: #ffffff; /* Todo el texto en blanco: sin grises */
