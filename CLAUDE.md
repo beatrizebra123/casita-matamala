@@ -19,7 +19,7 @@ Web profesional para **Casita Matamala**, casa rural de alquiler vacacional. Dir
 4. **No inventar datos**: ni legales, ni fiscales, ni licencias turísticas, ni precios, ni capacidad, ni políticas. Mostrar "Pendiente" hasta que se faciliten.
 5. **Costes.** No contratar servicios, activar suscripciones, comprar ni usar APIs de pago sin aprobación explícita. Toda propuesta de integración indica: coste mensual, coste por uso, comisiones, limitaciones, alternativas gratuitas y qué pasa si se deja de pagar.
 6. **Publicación.** No desplegar a producción ni conectar el dominio sin autorización. La web lleva `noindex` mientras esté en desarrollo.
-7. **GitHub.** Repositorio privado e independiente. No tocar otros repositorios de la cuenta. Commits descriptivos en español.
+7. **GitHub.** Repositorio **público** (decisión de Bea, 16/12/2026, para la vista previa gratuita en GitHub Pages: https://beatrizebra123.github.io/casita-matamala/), independiente. Todo lo que se suba es visible para cualquiera: nada de secretos, guía de llegada ni datos de ubicación. Los enlaces internos se escriben siempre con `url()` de `src/data/site.ts` (la vista previa vive en `/casita-matamala/`). No tocar otros repositorios de la cuenta. Commits descriptivos en español.
 
 ## Reglas estéticas (dirección creativa)
 

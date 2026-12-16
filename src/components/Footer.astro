@@ -1,5 +1,5 @@
 ---
-import { legalPages } from '../data/site';
+import { legalPages, url } from '../data/site';
 const short: Record<string, string> = {
   'aviso-legal': 'Aviso legal',
   privacidad: 'Privacidad',
@@ -11,7 +11,7 @@ const short: Record<string, string> = {
 
 <footer class="ftr wrap label">
   <nav aria-label="Legal">
-    {legalPages.map((p) => <a class="link" href={`/legal/${p.slug}`}>{short[p.slug] ?? p.title}</a>)}
+    {legalPages.map((p) => <a class="link" href={url(`/legal/${p.slug}`)}>{short[p.slug] ?? p.title}</a>)}
   </nav>
 </footer>
 

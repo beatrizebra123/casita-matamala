@@ -5,7 +5,7 @@
  * de reservas (o su API), que es quien debe tratar documentos de identidad y pagos.
  * Los campos de documento responden al registro obligatorio de viajeros en España.
  */
-import { legalPages } from '../../data/site';
+import { legalPages, url } from '../../data/site';
 const terms = legalPages.find((p) => p.slug === 'terminos')!;
 const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
 ---
@@ -87,12 +87,12 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
 
       <label class="bf__check">
         <input type="checkbox" name="terminos" required />
-        <span>Acepto los <a class="link" href={`/legal/${terms.slug}`} target="_blank">términos</a> y la
-        <a class="link" href={`/legal/${cancel.slug}`} target="_blank">política de cancelación</a>.</span>
+        <span>Acepto los <a class="link" href={url(`/legal/${terms.slug}`)} target="_blank">términos</a> y la
+        <a class="link" href={url(`/legal/${cancel.slug}`)} target="_blank">política de cancelación</a>.</span>
       </label>
       <label class="bf__check">
         <input type="checkbox" name="privacidad" required />
-        <span>He leído la <a class="link" href="/legal/privacidad" target="_blank">política de privacidad</a>.</span>
+        <span>He leído la <a class="link" href={url("/legal/privacidad")} target="_blank">política de privacidad</a>.</span>
       </label>
 
       <button class="btn btn--solid bf__cta" type="submit">Continuar al pago <span aria-hidden="true">→</span></button>

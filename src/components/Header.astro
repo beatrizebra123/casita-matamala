@@ -1,7 +1,8 @@
 ---
 import { nav } from '../data/site';
 
-const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+const norm = (p: string) => p.replace(/\/$/, '') || '/';
+const current = norm(Astro.url.pathname);
 ---
 
 <header class="hdr" data-hdr>
@@ -10,7 +11,7 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
     <nav class="hdr__nav label" aria-label="Principal">
       {
         nav.map((item) => (
-          <a class="link" href={item.href} aria-current={current === item.href ? 'page' : undefined}>
+          <a class="link" href={item.href} aria-current={current === norm(item.href) ? 'page' : undefined}>
             {item.label}
           </a>
         ))

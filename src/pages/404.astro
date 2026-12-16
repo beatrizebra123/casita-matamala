@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../data/site';
 ---
 
 <BaseLayout title="Página no encontrada">
   <section class="wrap nf">
     <h1>404</h1>
-    <a class="label link" href="/">Volver al inicio <span class="arrow" aria-hidden="true">→</span></a>
+    <a class="label link" href={url("/")}>Volver al inicio <span class="arrow" aria-hidden="true">→</span></a>
   </section>
 </BaseLayout>
 

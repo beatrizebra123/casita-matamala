@@ -6,7 +6,7 @@ import BookingForm from '../components/booking/BookingForm.astro';
 import Reviews from '../components/Reviews.astro';
 import { photos, allPhotos } from '../data/photos';
 import { houseFacts } from '../data/house';
-import { site } from '../data/site';
+import { site, url } from '../data/site';
 
 // Tira de galería: todas las fotos menos la de portada
 const hero = photos.porcheTerraza; // butacas amarillas bajo la pérgola (elegida por Bea)
@@ -52,9 +52,9 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   <section class="home__block home__block--strip" aria-labelledby="t-galeria">
     <div class="wrap home__strip-head">
       <h2 id="t-galeria" class="home__label">Galería</h2>
-      <a class="home__more" href="/galeria">Ver completa <span aria-hidden="true">→</span></a>
+      <a class="home__more" href={url("/galeria")}>Ver completa <span aria-hidden="true">→</span></a>
     </div>
-    <a class="strip" href="/galeria" aria-label="Ver la galería completa" data-strip-track>
+    <a class="strip" href={url("/galeria")} aria-label="Ver la galería completa" data-strip-track>
       {strip.map((p) => <Photo photo={p} sizes="(max-width: 800px) 60vw, 25vw" class="strip__img" />)}
     </a>
     <!-- Flechas debajo de la tira: una a cada extremo -->

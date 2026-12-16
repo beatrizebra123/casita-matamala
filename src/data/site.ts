@@ -20,14 +20,14 @@ export const site = {
 };
 
 export const nav = [
-  { href: '/', label: 'Inicio' },
-  { href: '/galeria', label: 'Galería' },
-  { href: '/que-hacer', label: 'Qué hacer' },
-  { href: '/contacto', label: 'Contacto' },
+  { href: url('/'), label: 'Inicio' },
+  { href: url('/galeria'), label: 'Galería' },
+  { href: url('/que-hacer'), label: 'Qué hacer' },
+  { href: url('/contacto'), label: 'Contacto' },
 ];
 
 /** Ancla del motor de reservas dentro de la landing. */
-export const BOOKING_ANCHOR = '/#reservar';
+export const BOOKING_ANCHOR = url('/#reservar');
 
 export const legalPages = [
   { slug: 'aviso-legal', title: 'Aviso legal' },
@@ -36,3 +36,12 @@ export const legalPages = [
   { slug: 'terminos', title: 'Términos y condiciones de reserva' },
   { slug: 'cancelacion', title: 'Política de cancelación' },
 ] as const;
+
+/**
+ * Ruta interna respetando la base de la web (en GitHub Pages vive en /casita-matamala/;
+ * con dominio propio la base vuelve a ser /). Usar siempre para enlaces internos.
+ */
+export function url(path: string): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return `${base}${path}` || '/';
+}
