@@ -22,13 +22,13 @@
 
   /* Tipografía */
   --font: 'DM Sans Variable', 'Helvetica Neue', Arial, sans-serif;
-  --fs-label: 0.68rem;
-  --fs-small: 0.8125rem;
-  --fs-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
-  --fs-lead: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+  --fs-label: calc(0.68rem + 2px);
+  --fs-small: calc(0.8125rem + 2px);
+  --fs-body: calc(clamp(0.9375rem, 0.9rem + 0.15vw, 1rem) + 2px);
+  --fs-lead: calc(clamp(1.1rem, 1rem + 0.5vw, 1.35rem) + 2px);
   /* Títulos contenidos, en mayúsculas y sin negrita */
-  --fs-h2: clamp(1.1rem, 0.95rem + 0.6vw, 1.5rem);
-  --fs-h1: clamp(1.4rem, 1.1rem + 1.2vw, 2.25rem);
+  --fs-h2: calc(clamp(1.1rem, 0.95rem + 0.6vw, 1.5rem) + 2px);
+  --fs-h1: calc(clamp(1.4rem, 1.1rem + 1.2vw, 2.25rem) + 2px);
   --fs-mega: var(--fs-h1);
 
   /* Marco: la web es una hoja que flota sobre una foto de fondo */

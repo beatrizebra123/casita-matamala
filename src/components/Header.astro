@@ -83,7 +83,7 @@ const current = norm(Astro.url.pathname);
     justify-self: start;
     display: flex;
     gap: 2.25rem;
-    font-size: 0.8rem;
+    font-size: calc(0.8rem + 2px);
   }
   .hdr__nav .link::after {
     transform: scaleX(0);
@@ -94,7 +94,7 @@ const current = norm(Astro.url.pathname);
     transform: scaleX(1);
   }
   .hdr__brand {
-    font-size: 0.8rem;
+    font-size: calc(0.8rem + 2px);
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -178,7 +178,7 @@ const current = norm(Astro.url.pathname);
   }
   .menu__list a {
     display: block;
-    font-size: 1.05rem;
+    font-size: calc(1.05rem + 2px);
     color: var(--paper);
     font-weight: 300;
     letter-spacing: 0.05em;
@@ -212,7 +212,7 @@ const current = norm(Astro.url.pathname);
       height: 4rem;
     }
     .hdr__brand {
-      font-size: 0.6rem;
+      font-size: calc(0.6rem + 2px);
       letter-spacing: 0.05em;
     }
     .hdr__book {

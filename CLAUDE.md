@@ -24,7 +24,7 @@ Web profesional para **Casita Matamala**, casa de alquiler vacacional. **Nunca l
 ## Reglas estéticas (dirección creativa)
 
 - Editorial, contemporánea, ultra visual. Más cerca de arquitectura o alojamiento boutique que de "casa rural".
-- Tipografía **DM Sans** (decisión de Bea; el favicon sigue siendo una M de Montserrat Bold). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
+- Tipografía **DM Sans**; todos los tamaños llevan +2 px sobre la escala original (decisión de Bea, 16/12/2026; los tokens `--fs-*` ya lo incluyen) ( el favicon sigue siendo una M de Montserrat Bold). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
 - **La web es una hoja clara que flota sobre una foto de fondo fija** (como la referencia), con margen alrededor.
 - **Títulos pequeños, en MAYÚSCULAS, peso fino y espaciados.** Nada de títulos enormes ni palabras en negrita.
 - Ordenador: sin botón de menú; navegación en texto Inicio · Galería · Contacto y botón Reservar. El menú desplegable solo en móvil.

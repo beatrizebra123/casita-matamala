@@ -132,7 +132,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
     gap: 0.75rem;
   }
   .rv__avg-stars {
-    font-size: 1.1rem;
+    font-size: calc(1.1rem + 2px);
     letter-spacing: 0.06em;
   }
   .rv__empty {
@@ -157,7 +157,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
   }
   .rv__stars {
     margin: 0 0 0.75rem;
-    font-size: 1.1rem;
+    font-size: calc(1.1rem + 2px);
     letter-spacing: 0.06em;
   }
   .rv__off {
@@ -166,7 +166,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
   .rv__tag {
     margin: 0.5rem 0 0;
     color: inherit;
-    font-size: 0.62rem;
+    font-size: calc(0.62rem + 2px);
   }
   .rv__text {
     margin: 0 0 0.75rem;
@@ -237,7 +237,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
     pointer-events: none;
   }
   .rv__rate label {
-    font-size: 1.75rem;
+    font-size: calc(1.75rem + 2px);
     line-height: 1;
     color: rgb(255 255 255 / 0.3);
     cursor: pointer;
@@ -280,7 +280,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
     color: var(--rust);
   }
   .rv__demo {
-    font-size: 0.62rem;
+    font-size: calc(0.62rem + 2px);
   }
 
   @media (max-width: 800px) {

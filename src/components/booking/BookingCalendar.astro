@@ -239,7 +239,7 @@
     }
   }
   .cal__months :global(.cal__month-name) {
-    font-size: 1.1rem;
+    font-size: calc(1.1rem + 2px);
     font-weight: 400;
     margin-bottom: 1rem;
   }
@@ -290,7 +290,7 @@
     height: 2.35rem;
     border: 0;
     background: none;
-    font-size: 0.875rem;
+    font-size: calc(0.875rem + 2px);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: background 0.25s, color 0.25s;
@@ -340,7 +340,7 @@
   }
   .cal__sum dd {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: calc(0.95rem + 2px);
   }
   .cal__guests {
     display: flex;
@@ -376,6 +376,6 @@
   }
   .cal__demo {
     color: var(--ink);
-    font-size: 0.62rem;
+    font-size: calc(0.62rem + 2px);
   }
 </style>

@@ -45,7 +45,7 @@ const html = doc ? (await doc.compiledContent()).replace(/href="legal:([a-z-]+)"
     color: var(--rust);
   }
   .lg__body {
-    font-size: 0.95rem;
+    font-size: calc(0.95rem + 2px);
     line-height: 1.65;
   }
   .lg__body :global(h2) {
@@ -74,7 +74,7 @@ const html = doc ? (await doc.compiledContent()).replace(/href="legal:([a-z-]+)"
     width: 100%;
     margin: 1rem 0;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: calc(0.9rem + 2px);
   }
   .lg__body :global(th),
   .lg__body :global(td) {
@@ -85,7 +85,7 @@ const html = doc ? (await doc.compiledContent()).replace(/href="legal:([a-z-]+)"
   .lg__body :global(th) {
     font-weight: 400;
     text-transform: uppercase;
-    font-size: 0.7rem;
+    font-size: calc(0.7rem + 2px);
     letter-spacing: 0.05em;
   }
   .lg__body :global(.pend) {
