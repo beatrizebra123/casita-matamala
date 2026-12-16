@@ -24,7 +24,7 @@ import { url } from '../data/site';
   <body class="gs">
     <main class="gs__sheet">
       <header class="gs__top">
-        <h1 class="gs__title">Gestión · Casita Matamala</h1>
+        <h1 class="gs__title">Gestión Casita Matamala</h1>
         <button class="gs__link" type="button" data-logout hidden>Cerrar sesión</button>
       </header>
 
@@ -279,10 +279,18 @@ import { url } from '../data/site';
         max-width: 56rem;
         margin: 0 auto;
       }
+      /* Todo centrado en la página (decisión de Bea) */
+      .gs {
+        display: grid;
+        align-content: center;
+      }
+      .gs__sheet {
+        width: 100%;
+        text-align: center;
+      }
       .gs__top {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
+        display: grid;
+        justify-items: center;
         gap: 1rem;
         margin-bottom: 2.5rem;
       }
@@ -326,12 +334,16 @@ import { url } from '../data/site';
         display: grid;
         gap: 1.25rem;
         max-width: 22rem;
+        margin: 0 auto;
+        text-align: left;
       }
       .gs__row {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         gap: 1rem;
         align-items: end;
+        text-align: left;
       }
       .gs__grow {
         flex: 1 1 12rem;
@@ -339,6 +351,7 @@ import { url } from '../data/site';
       .gs__tabs {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         gap: 1.5rem;
       }
       .gs__tabs button,
@@ -364,6 +377,7 @@ import { url } from '../data/site';
         padding: 0;
         display: grid;
         gap: 0.75rem;
+        text-align: left;
       }
       .gs__list li {
         display: flex;
