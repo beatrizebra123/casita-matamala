@@ -1,0 +1,157 @@
+---
+/**
+ * Suscripción a ofertas (decisión de Bea, 16/12/2026).
+ * Envía el correo a un formulario de Brevo (lista "Suscriptores web (ofertas)"),
+ * con doble confirmación por correo. La clave API de Brevo NUNCA va aquí: la
+ * dirección del formulario (`site.newsletterAction`) es pública por diseño.
+ * Mientras no haya formulario configurado, funciona en modo demo y no envía nada.
+ */
+import { site, url } from '../data/site';
+const action = site.newsletterAction;
+---
+
+<section class="wrap home__block nl" aria-labelledby="t-nl">
+  <h2 id="t-nl" class="home__label">Ofertas</h2>
+  <form class="nl__form" data-nl data-action={action} novalidate>
+    <p class="nl__lead">Apúntate y te avisamos de fechas libres y ofertas. Sin spam.</p>
+    <div class="nl__row">
+      <label class="sr-only" for="nl-email">Tu correo</label>
+      <input
+        id="nl-email"
+        name="EMAIL"
+        type="email"
+        autocomplete="email"
+        placeholder="Tu correo"
+        required
+        maxlength="254"
+      />
+      <!-- Campo trampa contra bots (Brevo lo espera vacío) -->
+      <input class="nl__hp" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button class="btn" type="submit">Suscribirme <span aria-hidden="true">→</span></button>
+    </div>
+    <label class="nl__check">
+      <input type="checkbox" name="OPT_IN" value="1" required />
+      <span>
+        Acepto recibir ofertas de Casita Matamala por correo. Puedo darme de baja cuando quiera.{' '}
+        <a href={url('/legal/privacidad')}>Privacidad</a>
+      </span>
+    </label>
+    <p class="nl__msg" role="status" aria-live="polite"></p>
+    {!action && <p class="nl__demo">Demo: todavía no se envía ningún dato</p>}
+  </form>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-nl]').forEach((form) => {
+    const msg = form.querySelector<HTMLElement>('.nl__msg')!;
+    const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const say = (t: string) => (msg.textContent = t);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = form.querySelector<HTMLInputElement>('input[name="EMAIL"]')!;
+      const ok = form.querySelector<HTMLInputElement>('input[name="OPT_IN"]')!;
+      if (!email.value || !email.checkValidity()) return say('Escribe un correo válido.');
+      if (!ok.checked) return say('Marca la casilla para poder suscribirte.');
+
+      const action = form.dataset.action;
+      if (!action) {
+        form.reset();
+        return say('Demo: aquí recibirías un correo para confirmar la suscripción.');
+      }
+      btn.disabled = true;
+      try {
+        const data = new FormData(form);
+        data.append('locale', 'es');
+        // Brevo no permite leer la respuesta desde otro dominio: se envía sin esperar contenido.
+        await fetch(action, { method: 'POST', mode: 'no-cors', body: data });
+        form.reset();
+        say('¡Gracias! Te hemos enviado un correo para confirmar la suscripción.');
+      } catch {
+        say('No se ha podido enviar. Inténtalo de nuevo en un momento.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .nl__form {
+    max-width: 40rem;
+  }
+  .nl__lead {
+    margin: 0 0 1.25rem;
+    font-size: var(--fs-body);
+  }
+  .nl__row {
+    display: flex;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  .nl__row input[type='email'] {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--fs-body);
+  }
+  .nl__row input[type='email']::placeholder {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .nl__row input[type='email']:focus-visible {
+    outline: none;
+    border-bottom-width: 2px;
+  }
+  .nl__hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .nl__check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    margin-top: 1rem;
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .nl__check input {
+    margin-top: 0.2em;
+    accent-color: var(--ink);
+  }
+  .nl__check a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .nl__msg {
+    margin: 0.75rem 0 0;
+    min-height: 1.4em;
+    font-size: var(--fs-small);
+  }
+  .nl__msg:empty {
+    min-height: 0;
+    margin: 0;
+  }
+  .nl__demo {
+    margin: 0.75rem 0 0;
+    font-size: calc(0.62rem + 2px);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  @media (max-width: 600px) {
+    .nl__row {
+      flex-direction: column;
+    }
+  }
+</style>

@@ -15,6 +15,11 @@ export const site = {
   assistantName: 'IAlf',
   /** Muestra el botón flotante del asistente (ahora solo simulación visual). */
   chatbotEnabled: true,
+  /**
+   * Dirección del formulario de Brevo para la suscripción a ofertas (pública por diseño,
+   * no es una clave). Vacía = modo demo. Se obtiene en Brevo → Contactos → Formularios.
+   */
+  newsletterAction: '' as string,
   defaultLocale: 'es' as const,
   locales: ['es', 'en'] as const,
 };

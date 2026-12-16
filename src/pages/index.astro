@@ -5,6 +5,7 @@ import BookingCalendar from '../components/booking/BookingCalendar.astro';
 import BookingForm from '../components/booking/BookingForm.astro';
 import Reviews from '../components/Reviews.astro';
 import ZoneMap from '../components/ZoneMap.astro';
+import Newsletter from '../components/Newsletter.astro';
 import { photos, allPhotos } from '../data/photos';
 import { houseFacts } from '../data/house';
 import { site, url } from '../data/site';
@@ -84,6 +85,9 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
 
   <!-- 7. Valoraciones de huéspedes (demo) -->
   <Reviews />
+
+  <!-- 8. Suscripción a ofertas (Brevo) -->
+  <Newsletter />
 
   <BookingForm />
 </BaseLayout>

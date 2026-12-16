@@ -14,8 +14,9 @@
 | Enviarte la guía de llegada | Correo electrónico | Ejecución del contrato |
 | Pedirte tu valoración tras la estancia | Correo electrónico | Interés legítimo; puedes oponerte en cualquier momento |
 | Responder tus consultas | Lo que nos escribas | Tu consentimiento |
+| Enviarte ofertas y fechas libres, si te suscribes | Correo electrónico | Tu consentimiento (art. 6.1.a RGPD); puedes darte de baja en cada correo |
 
-No usamos tus datos para publicidad ni elaboramos perfiles. Esta web no pide datos de tarjeta: el pago se hace en la pasarela segura del proveedor de pagos.
+Solo te enviamos ofertas si te suscribes tú. No elaboramos perfiles. Esta web no pide datos de tarjeta: el pago se hace en la pasarela segura del proveedor de pagos.
 
 ## Registro de viajeros
 
@@ -30,7 +31,7 @@ La ley española obliga a los alojamientos a registrar los datos de cada huéspe
 ## A quién se comunican
 
 - **Ministerio del Interior y Fuerzas y Cuerpos de Seguridad**, por obligación legal (registro de viajeros).
-- **Proveedores que nos ayudan a prestar el servicio**, como encargados del tratamiento: motor de reservas, pasarela de pago y alojamiento web. <span class="pend">Pendiente de concretar</span> cuando se contraten; si alguno trata datos fuera del Espacio Económico Europeo, se indicará aquí con las garantías aplicables.
+- **Proveedores que nos ayudan a prestar el servicio**, como encargados del tratamiento: Brevo (Sendinblue SAS, Francia) para el envío de correos y la lista de suscriptores; motor de reservas, pasarela de pago y alojamiento web. <span class="pend">Pendiente de concretar</span> cuando se contraten; si alguno trata datos fuera del Espacio Económico Europeo, se indicará aquí con las garantías aplicables.
 
 ## Tus derechos
 
