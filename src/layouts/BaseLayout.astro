@@ -20,7 +20,8 @@ const {
   lang = 'es',
 } = Astro.props;
 
-const fullTitle = title ? `${title} — ${site.name}` : site.name;
+// Pestaña del navegador: solo el nombre de la página (decisión de Bea)
+const fullTitle = title ?? site.name;
 ---
 
 <!doctype html>
@@ -30,7 +31,7 @@ const fullTitle = title ? `${title} — ${site.name}` : site.name;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:title" content={title ? `${title} · ${site.name}` : site.name} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#141513" />

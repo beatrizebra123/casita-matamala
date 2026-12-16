@@ -33,4 +33,4 @@
   - **Valoraciones (decidido por Bea):** solo valoran quienes se han alojado. Al terminar la estancia reciben por correo un enlace personal (`/?valorar=<código>`) que abre la ventana de valoración; no hay botón público. Pendiente: generar y validar el código (un solo uso), moderación antes de publicar y almacenamiento en el proveedor de reservas o en Supabase. La demo actual se abre con `/?valorar=demo` y no guarda nada. Nunca reseñas inventadas.
 - Antes de publicar: las fotos de la zona de "Qué hacer" (Wikimedia Commons) se enlazan ahora desde Commons. Descargarlas (con permiso de Bea), optimizarlas y servirlas desde la propia web, manteniendo el crédito y la licencia (CC BY-SA 3.0 / CC BY 2.0 / CC BY-SA 3.0 ES).
 - Fase 5: proveedor de IA y límites de consumo.
-- Fase 6: alcance real del panel `/admin`.
+- Fase 6: panel privado **`/gestion`** (ruta, no subdominio; pedido por Bea): bloquear fechas, reservas, moderar valoraciones y guía PDF, con acceso por correo autorizado. Propuesta en `docs/gestion.md`; sin desarrollar.
