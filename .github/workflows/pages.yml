@@ -34,6 +34,23 @@ jobs:
       - run: npm run build
         env:
           SITE_URL: https://casitamatamala.com
+      # Conservar los archivos JS/imagenes de publicaciones anteriores: el navegador guarda
+      # el HTML 10 minutos y, si su script con nombre antiguo desaparece, la página se queda
+      # en blanco. Se mezclan los antiguos con los nuevos (los nuevos mandan).
+      - uses: actions/cache/restore@v4
+        with:
+          path: prev-assets
+          key: astro-assets-${{ github.run_id }}
+          restore-keys: astro-assets-
+      - name: Mezclar archivos anteriores
+        run: |
+          mkdir -p prev-assets
+          cp -rn prev-assets/. dist/_astro/ 2>/dev/null || true
+          rm -rf prev-assets && cp -r dist/_astro prev-assets
+      - uses: actions/cache/save@v4
+        with:
+          path: prev-assets
+          key: astro-assets-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
