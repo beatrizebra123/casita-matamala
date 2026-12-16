@@ -27,13 +27,13 @@ import { spaceLabels } from '../data/photos';
   </head>
   <body class="gs" data-thumbs={url('/gestion/fotos-web.json')} data-spaces={JSON.stringify(spaceLabels)}>
     <header class="gs__top">
+      <button type="button" class="gs__logout" data-logout data-panel hidden>Cerrar sesión</button>
       <h1 class="gs__title">Gestión Casita Matamala</h1>
-      <nav class="gs__nav" data-panel hidden>
-        <a href="#calendario">Calendario</a>
-        <a href="#reservas">Reservas</a>
-        <a href="#valoraciones">Valoraciones</a>
-        <a href="#fotos">Fotos</a>
-        <button type="button" data-logout>Cerrar sesión</button>
+      <nav class="gs__nav" data-panel hidden role="tablist">
+        <button type="button" role="tab" data-go="calendario" aria-selected="true">Calendario</button>
+        <button type="button" role="tab" data-go="reservas" aria-selected="false">Reservas <span class="gs__count" data-count="reservas"></span></button>
+        <button type="button" role="tab" data-go="valoraciones" aria-selected="false">Valoraciones <span class="gs__count" data-count="valoraciones"></span></button>
+        <button type="button" role="tab" data-go="fotos" aria-selected="false">Fotos</button>
       </nav>
     </header>
 
@@ -52,7 +52,7 @@ import { spaceLabels } from '../data/photos';
     <main data-panel hidden>
       <!-- 1. Calendario -->
       <section class="gs__sec" id="calendario">
-        <h2 class="gs__h">Calendario</h2>
+        <h2 class="sr-only">Calendario</h2>
         <p class="gs__note">Pulsa el primer día y luego el día de salida para bloquear. Pulsa un día bloqueado para desbloquearlo.</p>
         <div class="cl">
           <div class="cl__bar">
@@ -70,8 +70,8 @@ import { spaceLabels } from '../data/photos';
       </section>
 
       <!-- 2. Reservas -->
-      <section class="gs__sec" id="reservas">
-        <h2 class="gs__h">Reservas</h2>
+      <section class="gs__sec" id="reservas" hidden>
+        <h2 class="sr-only">Reservas</h2>
         <div class="gs__seg" role="tablist">
           <button type="button" data-bk-tab="next" aria-selected="true">Próximas</button>
           <button type="button" data-bk-tab="past" aria-selected="false">Anteriores</button>
@@ -80,15 +80,15 @@ import { spaceLabels } from '../data/photos';
       </section>
 
       <!-- 3. Valoraciones -->
-      <section class="gs__sec" id="valoraciones">
-        <h2 class="gs__h">Valoraciones</h2>
+      <section class="gs__sec" id="valoraciones" hidden>
+        <h2 class="sr-only">Valoraciones</h2>
         <p class="gs__note">Las publicadas salen en la portada. Tu respuesta aparece debajo de cada valoración.</p>
         <div class="gs__cards" data-reviews></div>
       </section>
 
       <!-- 4. Fotos -->
-      <section class="gs__sec" id="fotos">
-        <h2 class="gs__h">Fotos</h2>
+      <section class="gs__sec" id="fotos" hidden>
+        <h2 class="sr-only">Fotos</h2>
         <p class="gs__note">Los cambios de fotos aparecen en la web en unos 30 minutos.</p>
         <form class="ph__add" data-ph-add>
           <label>Espacio <select name="space" data-space-select></select></label>
@@ -156,6 +156,19 @@ import { spaceLabels } from '../data/photos';
       const loginMsg = $('[data-login-msg]');
       const panels = document.querySelectorAll<HTMLElement>('[data-panel]');
 
+      // Una sección cada vez, elegida en las pestañas de arriba (decisión de Bea).
+      function go(id: string) {
+        document.querySelectorAll<HTMLElement>('.gs__sec').forEach((s) => (s.hidden = s.id !== id));
+        document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.go === id)));
+        history.replaceState(null, '', `#${id}`);
+        window.scrollTo({ top: 0 });
+      }
+      document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go!)));
+      const count = (k: string, n: number) => {
+        const c = document.querySelector<HTMLElement>(`[data-count="${k}"]`);
+        if (c) c.textContent = n ? String(n) : '';
+      };
+
       async function show() {
         const { data } = await sb.auth.getSession();
         if (!data.session) {
@@ -173,6 +186,8 @@ import { spaceLabels } from '../data/photos';
         }
         login.hidden = true;
         panels.forEach((p) => (p.hidden = false));
+        const start = location.hash.slice(1);
+        if (['calendario', 'reservas', 'valoraciones', 'fotos'].includes(start)) go(start);
         await Promise.all([loadCalendar(), loadReviews()]);
         renderBookings();
         loadPhotos();
@@ -196,11 +211,13 @@ import { spaceLabels } from '../data/photos';
         show();
       });
 
-      $('[data-logout]').addEventListener('click', async () => {
-        await sb.auth.signOut();
-        localStorage.removeItem(REMEMBER);
-        location.reload();
-      });
+      document.querySelectorAll('[data-logout]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          await sb.auth.signOut();
+          localStorage.removeItem(REMEMBER);
+          location.replace(location.pathname);
+        }),
+      );
 
       // ── 1. Calendario visual ───────────────────────────────────────────────
       interface Block { id: number; start_date: string; end_date: string; note: string | null }
@@ -224,6 +241,7 @@ import { spaceLabels } from '../data/photos';
         ]);
         blocks = (b.data ?? []) as Block[];
         bookings = (k.data ?? []) as Booking[];
+        count('reservas', bookings.filter((b) => b.check_out >= todayIso && b.status !== 'cancelada').length);
         renderCalendar();
       }
       const blockOf = (d: string) => blocks.find((b) => d >= b.start_date && d < b.end_date);
@@ -271,7 +289,8 @@ import { spaceLabels } from '../data/photos';
         if (bl && !selStart) {
           calAction.hidden = false;
           calAction.replaceChildren(
-            el('p', `Bloqueado del ${day(bl.start_date)} al ${day(bl.end_date)}${bl.note ? ` · ${bl.note}` : ''}`),
+            el('p', `Bloqueado del ${day(bl.start_date)} al ${day(bl.end_date)}`),
+            ...(bl.note ? [el('p', bl.note, 'cl__note')] : []),
             btn('Desbloquear', 'gs__btn gs__btn--solid', async () => {
               await sb.from('blocked_dates').delete().eq('id', bl.id);
               calAction.hidden = true;
@@ -317,7 +336,7 @@ import { spaceLabels } from '../data/photos';
         const start = selStart;
         const end = selEnd;
         calAction.replaceChildren(
-          el('p', `Del ${day(start)} al ${day(end)} · ${nights(start, end)} noches`),
+          el('p', `Del ${day(start)} al ${day(end)}, ${nights(start, end)} noches`),
           note,
           btn('Bloquear', 'gs__btn gs__btn--solid', async () => {
             const { error } = await sb.from('blocked_dates').insert({ start_date: start, end_date: end, note: note.value.trim() || null });
@@ -357,6 +376,7 @@ import { spaceLabels } from '../data/photos';
       );
 
       function showBookingFromCal(bk: Booking) {
+        go('reservas');
         setTab(bk.check_out >= todayIso ? 'next' : 'past');
         const card = document.querySelector<HTMLDetailsElement>(`[data-bk="${bk.id}"]`);
         if (card) {
@@ -391,7 +411,8 @@ import { spaceLabels } from '../data/photos';
         const sum = el('summary', '', 'bk__sum');
         sum.append(
           el('span', `${day(b.check_in)} → ${day(b.check_out)}`, 'bk__dates'),
-          el('span', `${nights(b.check_in, b.check_out)} noches · ${b.guests_count} huéspedes · ${b.status}`, 'bk__meta'),
+          el('span', `${nights(b.check_in, b.check_out)} noches, ${b.guests_count} huéspedes`, 'bk__meta'),
+          el('span', b.status, `bk__tag bk__tag--${b.status}`),
         );
         const body = el('div', '', 'bk__body');
         card.append(sum, body);
@@ -418,21 +439,27 @@ import { spaceLabels } from '../data/photos';
         add('Teléfono', b.contact_phone);
         add('Total', b.total_cents != null ? `${(b.total_cents / 100).toFixed(2).replace('.', ',')} €` : null);
         add('Notas', b.notes);
-        body.append(el('h3', 'Reserva', 'gs__h3'), info);
+        const box = (title: string, wide = false) => {
+          const d = el('div', '', wide ? 'bk__box bk__box--wide' : 'bk__box');
+          d.append(el('h3', title, 'gs__h3'));
+          body.append(d);
+          return d;
+        };
+        box('Reserva').append(info);
 
         // Huéspedes (registro de viajeros)
-        body.append(el('h3', 'Huéspedes', 'gs__h3'));
+        const gBox = box('Huéspedes');
         const guests = (g.data ?? []) as { position: number; data: Record<string, string> }[];
-        if (!guests.length) body.append(el('p', 'Sin datos de huéspedes.', 'gs__note'));
+        if (!guests.length) gBox.append(el('p', 'Sin datos de huéspedes.', 'gs__note'));
         for (const h of guests) {
           const dl = el('dl', '', 'bk__dl');
           dl.append(el('dt', h.position === 1 ? 'Titular' : `Huésped ${h.position}`), el('dd', ''));
           for (const [k, label] of GUEST_FIELDS) if (h.data?.[k]) dl.append(el('dt', label), el('dd', String(h.data[k])));
-          body.append(dl);
+          gBox.append(dl);
         }
 
         // Factura
-        body.append(el('h3', 'Factura', 'gs__h3'));
+        const fBox = box('Factura');
         const inv = el('div', '', 'bk__row');
         const msg = el('p', '', 'gs__msg');
         if (b.invoice_path) {
@@ -467,12 +494,14 @@ import { spaceLabels } from '../data/photos';
           fillBooking(b, body);
         });
         inv.append(up);
-        body.append(inv, msg);
+        fBox.append(inv, msg);
 
         // Valoración
-        body.append(el('h3', 'Valoración', 'gs__h3'));
-        if (r.data) body.append(reviewEditor(r.data as Review));
-        else body.append(el('p', b.check_out > todayIso ? 'Podrá valorar al terminar la estancia.' : 'Sin valoración.', 'gs__note'));
+        const vBox = box('Valoración');
+        if (r.data) {
+          vBox.classList.add('bk__box--wide');
+          vBox.append(reviewEditor(r.data as Review));
+        } else vBox.append(el('p', b.check_out > todayIso ? 'Podrá valorar al terminar la estancia.' : 'Sin valoración.', 'gs__note'));
       }
 
       // ── 3. Valoraciones ────────────────────────────────────────────────────
@@ -488,6 +517,7 @@ import { spaceLabels } from '../data/photos';
           .order('created_at', { ascending: false });
         box.replaceChildren();
         if (error) return box.append(el('p', 'No se han podido cargar.', 'gs__empty'));
+        count('valoraciones', (data as Review[]).filter((r) => !r.reply).length);
         if (!data.length) return box.append(el('p', 'Todavía no hay valoraciones.', 'gs__empty'));
         for (const r of data as Review[]) {
           const card = el('article', '', 'gs__card gs__card--open');
@@ -502,7 +532,7 @@ import { spaceLabels } from '../data/photos';
         wrap.append(
           el('p', '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating), 'rv__stars'),
           el('p', r.body, 'rv__text'),
-          el('p', `${r.author_name} · ${m}`, 'gs__note'),
+          el('p', `${r.author_name}, ${m}`, 'rv__who'),
         );
         const reply = el('textarea');
         reply.value = r.reply ?? '';
@@ -694,10 +724,13 @@ import { spaceLabels } from '../data/photos';
     </script>
 
     <style is:global>
-      /* Fondo blanco y letras marrones, como una landing (decisión de Bea) */
+      /* Fondo blanco y letras marrones, como una landing (decisión de Bea).
+         Sin líneas, sin puntos medios, sin cursivas: superficies suaves en su lugar. */
       .gs {
         --gs-ink: var(--paper);
-        --gs-soft: #f4efec;
+        --gs-soft: #f3f4f5;
+        --gs-sky: #e6f2fa;
+        --gs-r: 12px;
         min-height: 100svh;
         margin: 0;
         background: #fff;
@@ -708,11 +741,30 @@ import { spaceLabels } from '../data/photos';
         display: none !important;
       }
       .gs__top {
+        position: relative;
         display: grid;
         justify-items: center;
-        gap: 1.25rem;
+        gap: 1.75rem;
         text-align: center;
-        margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+        margin-bottom: clamp(2rem, 5vw, 3.5rem);
+      }
+      .gs__logout {
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: var(--fs-label);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        opacity: 0.75;
+      }
+      .gs__logout:hover {
+        opacity: 1;
       }
       .gs__title,
       .gs__h,
@@ -723,61 +775,106 @@ import { spaceLabels } from '../data/photos';
         text-transform: uppercase;
         letter-spacing: 0.08em;
       }
+      @media (max-width: 600px) {
+        .gs__top {
+          padding-top: 2.25rem;
+        }
+      }
+
+      /* Pestañas */
       .gs__nav {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 0.75rem 1.75rem;
+        gap: 0.5rem;
+        padding: 0.4rem;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
       }
-      .gs__nav a,
       .gs__nav button {
-        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.6rem;
+        padding: 0 1.1rem;
         border: 0;
-        background: none;
+        border-radius: 0;
+        background: transparent;
         color: inherit;
         font: inherit;
         font-size: var(--fs-label);
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        text-decoration: none;
         cursor: pointer;
+        transition: background 0.2s;
       }
-      .gs__nav a:hover,
       .gs__nav button:hover {
-        text-decoration: underline;
-        text-underline-offset: 0.35em;
+        background: #fff;
       }
+      .gs__nav button[aria-selected='true'] {
+        background: var(--gs-ink);
+        color: #fff;
+      }
+      .gs__count:empty {
+        display: none;
+      }
+      .gs__count {
+        min-width: 1.4rem;
+        height: 1.4rem;
+        padding: 0 0.35rem;
+        border-radius: 1rem;
+        background: var(--sky);
+        color: var(--gs-ink);
+        font-size: calc(0.62rem + 2px);
+        line-height: 1.4rem;
+        letter-spacing: 0;
+      }
+
       main[data-panel] {
-        max-width: 64rem;
+        max-width: 60rem;
         margin: 0 auto;
       }
       .gs__sec {
-        padding: clamp(2.5rem, 5vw, 4rem) 0;
         text-align: center;
-        scroll-margin-top: 1rem;
+        animation: gs-in 0.35s ease both;
+      }
+      @keyframes gs-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gs__sec {
+          animation: none;
+        }
       }
       .gs__h {
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.6rem;
       }
       .gs__h3 {
-        margin: 1.5rem 0 0.6rem;
+        margin: 1.75rem 0 0.75rem;
       }
       .gs__note,
       .gs__msg,
       .gs__empty {
-        margin: 0 auto 1.5rem;
-        max-width: 40rem;
+        margin: 0 auto 2rem;
+        max-width: 38rem;
         font-size: var(--fs-small);
       }
       .gs__msg:empty {
         display: none;
       }
       .gs__empty {
-        margin-top: 1.5rem;
+        margin: 1rem auto;
+        padding: 2.5rem 1rem;
+        max-width: none;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
         text-align: center;
       }
 
-      /* Campos */
+      /* Campos: superficies suaves, sin líneas */
       .gs label {
         display: grid;
         gap: 0.4rem;
@@ -790,13 +887,19 @@ import { spaceLabels } from '../data/photos';
       .gs select,
       .gs textarea {
         min-height: 2.75rem;
-        padding: 0.45rem 0.7rem;
-        border: 1px solid var(--gs-ink);
-        border-radius: 0;
-        background: #fff;
+        padding: 0.5rem 0.8rem;
+        border: 0;
+        border-radius: 8px;
+        background: var(--gs-soft);
         color: var(--gs-ink);
         font: inherit;
         font-size: var(--fs-body);
+        outline: none;
+      }
+      .gs input:focus-visible,
+      .gs select:focus-visible,
+      .gs textarea:focus-visible {
+        box-shadow: 0 0 0 2px var(--sky);
       }
       .gs textarea {
         width: 100%;
@@ -817,20 +920,27 @@ import { spaceLabels } from '../data/photos';
         align-items: center;
         justify-content: center;
         min-height: 2.75rem;
-        padding: 0 1.25rem;
-        border: 1px solid var(--gs-ink);
+        padding: 0 1.3rem;
+        border: 0;
         border-radius: 0;
-        background: #fff;
+        background: var(--gs-soft);
         color: var(--gs-ink);
         font: inherit;
         font-size: var(--fs-label);
         text-transform: uppercase;
         letter-spacing: 0.06em;
         cursor: pointer;
+        transition: background 0.2s, color 0.2s;
       }
-      .gs__btn--solid,
       .gs__btn:hover {
+        background: var(--sky);
+      }
+      .gs__btn--solid {
         background: var(--gs-ink);
+        color: #fff;
+      }
+      .gs__btn--solid:hover {
+        background: var(--berry);
         color: #fff;
       }
       .gs__file {
@@ -847,25 +957,37 @@ import { spaceLabels } from '../data/photos';
         gap: 1.25rem;
         max-width: 22rem;
         margin: 0 auto;
+        padding: 2rem;
+        background: #fff;
+        border-radius: var(--gs-r);
+        box-shadow: 0 10px 40px rgba(43, 26, 18, 0.08);
       }
 
       /* Calendario visual */
       .cl {
-        max-width: 46rem;
+        max-width: 48rem;
         margin: 0 auto;
+        padding: clamp(1rem, 3vw, 2rem);
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
       }
       .cl__bar {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.25rem;
       }
       .gs__arrow {
+        width: 2.5rem;
+        height: 2.5rem;
         border: 0;
-        background: none;
+        border-radius: 50%;
+        background: #fff;
         color: inherit;
-        font-size: 1.4rem;
+        font-size: 1.1rem;
         cursor: pointer;
-        padding: 0.25rem 0.5rem;
+      }
+      .gs__arrow:hover {
+        background: var(--sky);
       }
       .cl__months {
         display: grid;
@@ -873,31 +995,38 @@ import { spaceLabels } from '../data/photos';
         gap: clamp(1.5rem, 4vw, 3rem);
       }
       .cl__name {
-        margin: 0 0 0.75rem;
+        margin: 0 0 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: var(--fs-label);
       }
       .cl__grid {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 3px;
+        gap: 4px;
       }
       .cl__wd {
         font-size: var(--fs-small);
-        padding-bottom: 0.3rem;
+        padding-bottom: 0.35rem;
+        opacity: 0.7;
       }
       .cl__day {
         aspect-ratio: 1;
         border: 0;
-        background: var(--gs-soft);
+        border-radius: 8px;
+        background: #fff;
         color: var(--gs-ink);
         font: inherit;
         font-size: var(--fs-small);
         cursor: pointer;
+        transition: transform 0.15s, background 0.15s;
       }
       .cl__day:hover {
-        outline: 1px solid var(--gs-ink);
+        transform: scale(1.06);
+        background: var(--gs-sky);
       }
       .cl__day.is-past {
-        opacity: 0.4;
+        opacity: 0.35;
       }
       .cl__day.is-block,
       .cl__sw--block {
@@ -918,24 +1047,25 @@ import { spaceLabels } from '../data/photos';
         display: flex;
         justify-content: center;
         flex-wrap: wrap;
-        gap: 1.25rem;
+        gap: 1.5rem;
         list-style: none;
-        margin: 1.25rem 0 0;
+        margin: 1.5rem 0 0;
         padding: 0;
         font-size: var(--fs-small);
       }
       .cl__legend li {
         display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
       }
       .cl__sw {
-        width: 0.9rem;
-        height: 0.9rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 4px;
         display: inline-block;
       }
       .cl__sw--free {
-        background: var(--gs-soft);
+        background: #fff;
       }
       .cl__action {
         display: flex;
@@ -943,26 +1073,38 @@ import { spaceLabels } from '../data/photos';
         justify-content: center;
         align-items: center;
         gap: 0.75rem 1rem;
-        margin-top: 1.5rem;
-        padding: 1rem;
-        border: 1px solid var(--gs-ink);
+        max-width: 48rem;
+        margin: 1.25rem auto 0;
+        padding: 1.25rem;
+        background: var(--gs-sky);
+        border-radius: var(--gs-r);
       }
       .cl__action p {
         margin: 0;
         flex-basis: 100%;
       }
+      .cl__action input {
+        background: #fff !important;
+      }
+      .cl__note {
+        font-size: var(--fs-small);
+      }
 
-      /* Tarjetas (reservas y valoraciones) */
+      /* Pestañas Próximas / Anteriores */
       .gs__seg {
         display: inline-flex;
+        gap: 0.35rem;
         margin-bottom: 1.5rem;
-        border: 1px solid var(--gs-ink);
+        padding: 0.35rem;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
       }
       .gs__seg button {
-        min-height: 2.5rem;
-        padding: 0 1.25rem;
+        min-height: 2.4rem;
+        padding: 0 1.1rem;
         border: 0;
-        background: #fff;
+        border-radius: 0;
+        background: transparent;
         color: var(--gs-ink);
         font: inherit;
         font-size: var(--fs-label);
@@ -971,25 +1113,30 @@ import { spaceLabels } from '../data/photos';
         cursor: pointer;
       }
       .gs__seg button[aria-selected='true'] {
-        background: var(--gs-ink);
-        color: #fff;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(43, 26, 18, 0.08);
       }
+
+      /* Tarjetas */
       .gs__cards {
         display: grid;
         gap: 1rem;
         text-align: left;
       }
       .gs__card {
-        border: 1px solid var(--gs-ink);
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
+        overflow: hidden;
       }
       .gs__card--open {
-        padding: 1.25rem;
+        padding: 1.5rem;
       }
       .bk__sum {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem 1.5rem;
-        padding: 1rem 1.25rem;
+        align-items: center;
+        gap: 0.5rem 1.25rem;
+        padding: 1.1rem 1.4rem;
         cursor: pointer;
         list-style: none;
       }
@@ -999,22 +1146,70 @@ import { spaceLabels } from '../data/photos';
       .bk__sum::after {
         content: '+';
         margin-left: auto;
+        width: 2rem;
+        height: 2rem;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #fff;
       }
       details[open] > .bk__sum::after {
         content: '–';
       }
+      .bk__dates {
+        font-size: var(--fs-body);
+      }
+      .bk__meta {
+        font-size: var(--fs-small);
+      }
+      .bk__tag {
+        padding: 0.2rem 0.6rem;
+        border-radius: 1rem;
+        background: #fff;
+        font-size: calc(0.62rem + 2px);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .bk__tag--confirmada {
+        background: var(--sky);
+      }
+      .bk__tag--pendiente {
+        background: #f6d9c4;
+      }
       .bk__body {
-        padding: 0 1.25rem 1.25rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 0 1.5rem;
+        padding: 0 1.4rem 1.4rem;
+      }
+      .bk__body > * {
+        min-width: 0;
+      }
+      .bk__box {
+        margin-top: 0.75rem;
+        padding: 1.1rem 1.25rem;
+        background: #fff;
+        border-radius: 10px;
+      }
+      .bk__box .gs__h3 {
+        margin-top: 0;
+      }
+      .bk__box--wide {
+        grid-column: 1 / -1;
       }
       .bk__dl {
         display: grid;
-        grid-template-columns: minmax(8rem, max-content) 1fr;
-        gap: 0.3rem 1.25rem;
-        margin: 0 0 1rem;
+        grid-template-columns: minmax(7rem, max-content) 1fr;
+        gap: 0.35rem 1rem;
+        margin: 0 0 0.75rem;
         font-size: var(--fs-small);
+      }
+      .bk__dl dt {
+        opacity: 0.7;
       }
       .bk__dl dd {
         margin: 0;
+        overflow-wrap: anywhere;
       }
       .bk__row {
         display: flex;
@@ -1023,16 +1218,23 @@ import { spaceLabels } from '../data/photos';
         gap: 0.75rem 1rem;
         margin-top: 0.75rem;
       }
+
+      /* Valoraciones */
       .rv__stars {
-        margin: 0 0 0.5rem;
-        letter-spacing: 0.1em;
+        margin: 0 0 0.6rem;
+        font-size: 1.1rem;
+        letter-spacing: 0.12em;
       }
       .rv__text {
-        margin: 0 0 0.5rem;
+        margin: 0 0 0.6rem;
       }
-      .rv .gs__note {
-        margin: 0 0 0.75rem;
-        text-align: left;
+      .rv__who {
+        margin: 0 0 1rem;
+        font-size: var(--fs-small);
+        opacity: 0.75;
+      }
+      .rv textarea {
+        background: #fff !important;
       }
 
       /* Fotos */
@@ -1042,7 +1244,14 @@ import { spaceLabels } from '../data/photos';
         justify-content: center;
         align-items: end;
         gap: 1rem;
-        margin-bottom: 2rem;
+        margin: 0 auto 2rem;
+        padding: 1.25rem;
+        max-width: 38rem;
+        background: var(--gs-sky);
+        border-radius: var(--gs-r);
+      }
+      .ph__add select {
+        background: #fff !important;
       }
       .ph__add .gs__msg {
         flex-basis: 100%;
@@ -1050,12 +1259,15 @@ import { spaceLabels } from '../data/photos';
       }
       .ph__grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-        gap: 1.75rem 1.5rem;
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+        gap: 1.25rem;
         text-align: left;
       }
       .ph {
         margin: 0;
+        padding: 0.6rem 0.6rem 0.9rem;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
       }
       .ph.is-hidden img {
         opacity: 0.35;
@@ -1063,19 +1275,25 @@ import { spaceLabels } from '../data/photos';
       .ph__media {
         position: relative;
         aspect-ratio: 4 / 3;
-        background: var(--gs-soft);
+        background: #fff;
+        border-radius: 8px;
         overflow: hidden;
       }
       .ph__media img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        transition: transform 0.4s;
+      }
+      .ph:hover .ph__media img {
+        transform: scale(1.03);
       }
       .ph__badge {
         position: absolute;
         top: 0.5rem;
         left: 0.5rem;
-        padding: 0.2rem 0.55rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 1rem;
         background: var(--sky);
         color: var(--gs-ink);
         font-size: calc(0.62rem + 2px);
@@ -1090,36 +1308,44 @@ import { spaceLabels } from '../data/photos';
       .ph__cap {
         display: grid;
         gap: 0.5rem;
-        margin-top: 0.6rem;
+        margin-top: 0.7rem;
       }
       .ph__cap select,
       .ph__cap input {
-        min-height: 2.25rem !important;
+        min-height: 2.3rem !important;
+        background: #fff !important;
         font-size: var(--fs-small) !important;
       }
       .ph__acts {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.4rem 0.9rem;
-        font-size: var(--fs-small);
+        gap: 0.4rem;
+        margin-top: 0.2rem;
       }
       .ph__icon,
       .ph__link {
-        display: inline !important;
-        padding: 0;
+        display: inline-flex !important;
+        align-items: center;
+        min-height: 2rem;
+        padding: 0 0.7rem;
         border: 0;
-        background: none;
+        border-radius: 0;
+        background: #fff;
         color: inherit;
         font: inherit;
         font-size: var(--fs-small);
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
         cursor: pointer;
+        transition: background 0.2s;
       }
       .ph__icon {
-        text-decoration: none;
-        font-size: 1.1rem;
+        width: 2rem;
+        justify-content: center;
+        padding: 0;
+      }
+      .ph__icon:hover,
+      .ph__link:hover {
+        background: var(--sky);
       }
 
       @media (max-width: 700px) {
