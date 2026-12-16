@@ -54,3 +54,11 @@ Ya traen calendario, pagos, correos, app móvil y sincronización con Airbnb/Boo
 3. Brevo: dominio verificado, plantillas de correo y aviso al Gmail.
 4. Pasarela de pago en modo pruebas → pruebas completas → modo real (solo con autorización).
 5. Fotos desde /gestion y exportación del parte de viajeros.
+
+## SES.HOSPEDAJES (registro de viajeros, RD 933/2021)
+
+- El propietario no se queda con los DNI: al llegar solo comprueba que coinciden con la persona.
+- Comunicación a SES.HOSPEDAJES en 24 h. El propietario debe darse de alta como establecimiento en sede.interior.gob.es (certificado digital o Cl@ve).
+- Fase 1: en /gestion, botón para exportar cada reserva en el formato de fichero de SES.HOSPEDAJES y subirlo a mano.
+- Fase 2: envío automático por su servicio web cuando el propietario tenga las credenciales (guardadas como secreto en Supabase).
+- El registro se conserva 3 años, cifrado y solo visible para el propietario; después se borra automáticamente.
