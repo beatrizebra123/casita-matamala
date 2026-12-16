@@ -42,7 +42,7 @@ import { planGroups, areaPhotos } from '../data/plans';
                   <h3 class="pl__name">
                     {p.url ? (
                       <a class="pl__a" href={p.url} target="_blank" rel="noopener noreferrer">
-                        {p.title} <span aria-hidden="true">↗</span>
+                        {p.title}<span class="pl__ext" aria-hidden="true"> ↗</span>
                       </a>
                     ) : (
                       p.title
@@ -193,6 +193,10 @@ import { planGroups, areaPhotos } from '../data/plans';
   }
 
   @media (max-width: 800px) {
+    /* En móvil, sin la flecha: el enlace sigue subrayado (decisión de Bea) */
+    .pl__ext {
+      display: none;
+    }
     .pl__strip {
       grid-auto-columns: 78%;
     }
