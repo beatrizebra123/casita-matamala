@@ -11,9 +11,9 @@ const action = site.newsletterAction;
 ---
 
 <section class="wrap home__block nl" aria-labelledby="t-nl">
-  <h2 id="t-nl" class="home__label">Ofertas</h2>
+  <h2 id="t-nl" class="sr-only">Suscripción</h2>
   <form class="nl__form" data-nl data-action={action} novalidate>
-    <p class="nl__lead">Apúntate y te avisamos de fechas libres y ofertas. Sin spam.</p>
+    <p class="nl__lead">Apúntate y te avisamos de fechas libres y novedades.</p>
     <div class="nl__row">
       <label class="sr-only" for="nl-email">Tu correo</label>
       <input
@@ -77,8 +77,15 @@ const action = site.newsletterAction;
 </script>
 
 <style>
+  /* Centrado, sin título visible (decisión de Bea) */
   .nl__form {
-    max-width: 40rem;
+    max-width: 36rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .nl__check {
+    justify-content: center;
+    text-align: left;
   }
   .nl__lead {
     margin: 0 0 1.25rem;
