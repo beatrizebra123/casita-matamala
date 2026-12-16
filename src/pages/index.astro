@@ -258,7 +258,14 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   /* Mismo alto en los dos encabezados para que fotos y mapa empiecen a la vez */
   .home__duo .home__strip-head {
     height: 1.75rem;
-    align-items: center;
+    align-items: baseline;
+  }
+  /* "Ver completa" en la misma línea que "Galería" (decisión de Bea) */
+  .home__duo .home__strip-head :global(.home__label),
+  .home__more {
+    margin: 0;
+    line-height: 1.2;
+    white-space: nowrap;
   }
   @media (max-width: 900px) {
     .home__duo {

@@ -37,7 +37,10 @@ const fullTitle = title ?? site.name;
     <meta name="theme-color" content="#141513" />
     <!-- Mientras la web esté en desarrollo no debe indexarse -->
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+    <!-- Favicon: montaña (elegido por Bea) -->
+    <link rel="icon" type="image/png" sizes="48x48" href={url("/favicon-48.png")} />
+    <link rel="icon" type="image/png" sizes="512x512" href={url("/favicon.png")} />
+    <link rel="apple-touch-icon" href={url("/apple-touch-icon.png")} />
     <script is:inline>
       document.documentElement.classList.replace('no-js', 'js');
     </script>

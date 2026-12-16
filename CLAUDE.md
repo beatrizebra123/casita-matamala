@@ -24,7 +24,7 @@ Web profesional para **Casita Matamala**, casa de alquiler vacacional. **Nunca l
 ## Reglas estéticas (dirección creativa)
 
 - Editorial, contemporánea, ultra visual. Más cerca de arquitectura o alojamiento boutique que de "casa rural".
-- Tipografía **DM Sans**; todos los tamaños llevan +2 px sobre la escala original (decisión de Bea, 16/12/2026; los tokens `--fs-*` ya lo incluyen) ( el favicon sigue siendo una M de Montserrat Bold). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
+- Tipografía **DM Sans**; todos los tamaños llevan +2 px sobre la escala original (decisión de Bea, 16/12/2026; los tokens `--fs-*` ya lo incluyen). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
 - **La web es una hoja que flota sobre una foto de fondo fija** (como la referencia), con margen alrededor y esquinas redondeadas (14 px; el mapa, 10 px).
 - **Títulos pequeños, en MAYÚSCULAS, peso fino y espaciados.** Nada de títulos enormes ni palabras en negrita.
 - Ordenador: sin botón de menú; navegación en texto Inicio · Galería · Contacto y botón Reservar. El menú desplegable solo en móvil.
@@ -38,7 +38,7 @@ Web profesional para **Casita Matamala**, casa de alquiler vacacional. **Nunca l
 - **Textos legales** en `src/legal/*.md` (borradores, con «Pendiente» donde faltan datos de la propiedad; revisión profesional antes de publicar). Cancelación decidida: >30 días 100 %, 30-15 días 50 %, ≤14 días o no presentarse 0 %.
 - Móvil: Inicio, Galería, Qué hacer y Contacto van dentro del botón de **tres líneas** (se convierte en X al abrir). El menú abierto tiene colores invertidos (fondo blanco, letras marrones), palabras arriba y pequeñas.
 - **Hoja marrón chocolate** (`--paper: #2b1a12`) y **todo el texto, flechas y líneas en blanco** (sin grises; lo no disponible del calendario va tachado). Ventanas emergentes con el mismo fondo.
-- Favicon: "M" de Montserrat Bold en negro, sin fondo (`public/favicon.svg`, trazada como vector).
+- Favicon: **montaña** negra sin fondo, elegida por Bea (`public/favicon-48.png`, `favicon.png`, `apple-touch-icon.png`). La imagen original se llamaba "mountain-logo-icon-design-template-free-vector": confirmar su licencia de uso.
 - Botón flotante circular del asistente abajo a la derecha (simulación hasta la fase 5; `site.chatbotEnabled`).
 - Navegación: Inicio · Galería · Qué hacer · Contacto. **Qué hacer** (`/que-hacer`, datos en `src/data/plans.ts`) tiene Restaurantes, Tiendas y Qué ver de la guía de Bea, en español y con sus enlaces; en ordenador tres columnas, en móvil pestañas arriba y solo la sección elegida (Restaurantes por defecto). Debajo, tira con fotos de Segovia, La Granja y Sotosalbos de Wikimedia Commons (licencia libre, siempre con crédito de autor y licencia; ahora enlazadas desde Commons, antes de publicar descargarlas con permiso y servirlas desde la web). Nunca incluir el enlace de ubicación de la casa; nunca copiar de esa guía cómo llegar, la puerta, la caja de llaves ni códigos.
 - Contacto: solo WhatsApp, teléfono y correo (casamatazuela@gmail.com). Sin formulario: el único formulario es el de datos/factura al finalizar la reserva.
