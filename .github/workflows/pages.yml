@@ -1,6 +1,6 @@
-# Vista previa en GitHub Pages: https://beatrizebra123.github.io/casita-matamala/
-# Se publica sola en cada push a main. Cuando haya dominio propio, quitar BASE_PATH
-# y poner SITE_URL con el dominio.
+# Web en GitHub Pages con dominio propio: https://casitamatamala.com
+# (dominio comprado en Dinahosting; DNS apuntando a GitHub Pages).
+# Se publica sola en cada push a main. Sigue con noindex hasta el lanzamiento.
 name: Publicar vista previa
 
 on:
@@ -29,8 +29,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          SITE_URL: https://beatrizebra123.github.io
-          BASE_PATH: /casita-matamala
+          SITE_URL: https://casitamatamala.com
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
