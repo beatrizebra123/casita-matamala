@@ -20,4 +20,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   devToolbar: { enabled: false },
+  // CSS dentro de cada página: GitHub Pages guarda el HTML en caché 10 min y, tras
+  // cada publicación, los .css con nombre antiguo desaparecen y la web salía sin estilos.
+  build: { inlineStylesheets: 'always' },
 });
