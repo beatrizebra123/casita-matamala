@@ -34,6 +34,7 @@ import { spaceLabels } from '../data/photos';
         <button type="button" role="tab" data-go="reservas" aria-selected="false">Reservas <span class="gs__count" data-count="reservas"></span></button>
         <button type="button" role="tab" data-go="valoraciones" aria-selected="false">Valoraciones <span class="gs__count" data-count="valoraciones"></span></button>
         <button type="button" role="tab" data-go="fotos" aria-selected="false">Fotos</button>
+        <button type="button" role="tab" data-go="documentos" aria-selected="false">Documentos</button>
       </nav>
     </header>
 
@@ -99,6 +100,15 @@ import { spaceLabels } from '../data/photos';
           <p class="gs__msg" data-ph-msg role="status"></p>
         </form>
         <div class="ph__grid" data-photos></div>
+      </section>
+      <!-- 5. Documentos: todas las facturas, con filtros -->
+      <section class="gs__sec" id="documentos" hidden>
+        <h2 class="sr-only">Documentos</h2>
+        <form class="dc__filters" data-doc-filters>
+          <label>Año <select name="year" data-doc-year><option value="">Todos</option></select></label>
+          <label class="dc__search">Nombre o correo <input type="text" name="q" placeholder="Buscar" /></label>
+        </form>
+        <div class="dc__list" data-docs></div>
       </section>
     </main>
 
@@ -187,10 +197,11 @@ import { spaceLabels } from '../data/photos';
         login.hidden = true;
         panels.forEach((p) => (p.hidden = false));
         const start = location.hash.slice(1);
-        if (['calendario', 'reservas', 'valoraciones', 'fotos'].includes(start)) go(start);
+        if (['calendario', 'reservas', 'valoraciones', 'fotos', 'documentos'].includes(start)) go(start);
         await Promise.all([loadCalendar(), loadReviews()]);
         renderBookings();
         loadPhotos();
+        loadDocs();
       }
 
       login.addEventListener('submit', async (e) => {
@@ -492,6 +503,7 @@ import { spaceLabels } from '../data/photos';
           await sb.from('bookings').update({ invoice_path: path }).eq('id', b.id);
           b.invoice_path = path;
           fillBooking(b, body);
+          loadDocs();
         });
         inv.append(up);
         fBox.append(inv, msg);
@@ -719,6 +731,57 @@ import { spaceLabels } from '../data/photos';
         input.value = '';
         loadPhotos();
       });
+
+
+      // ── 5. Documentos ──────────────────────────────────────────────────────
+      interface Doc { id: string; path: string; check_in: string; check_out: string; name: string; email: string }
+      let docs: Doc[] = [];
+      const yearSel = $<HTMLSelectElement>('[data-doc-year]');
+      const docForm = $<HTMLFormElement>('[data-doc-filters]');
+
+      async function loadDocs() {
+        const withInv = bookings.filter((b) => b.invoice_path);
+        const names = new Map<string, string>();
+        if (withInv.length) {
+          const { data } = await sb.from('booking_guests').select('booking_id,data').eq('position', 1).in('booking_id', withInv.map((b) => b.id));
+          for (const g of (data ?? []) as { booking_id: string; data: Record<string, string> }[])
+            names.set(g.booking_id, [g.data?.nombre, g.data?.apellido1, g.data?.apellido2].filter(Boolean).join(' '));
+        }
+        docs = withInv
+          .map((b) => ({ id: b.id, path: b.invoice_path!, check_in: b.check_in, check_out: b.check_out, name: names.get(b.id) ?? '', email: b.contact_email }))
+          .sort((a, b) => b.check_in.localeCompare(a.check_in));
+        const years = [...new Set(docs.map((d) => d.check_in.slice(0, 4)))];
+        yearSel.replaceChildren(new Option('Todos', ''), ...years.map((y) => new Option(y, y)));
+        renderDocs();
+      }
+
+      function renderDocs() {
+        const box = $('[data-docs]');
+        const f = new FormData(docForm);
+        const year = String(f.get('year') || '');
+        const q = String(f.get('q') || '').trim().toLowerCase();
+        const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const list = docs.filter((d) => (!year || d.check_in.startsWith(year)) && (!q || norm(`${d.name} ${d.email}`).includes(norm(q))));
+        box.replaceChildren();
+        if (!docs.length) return box.append(el('p', 'Todavía no hay facturas. Se suben desde cada reserva.', 'gs__empty'));
+        if (!list.length) return box.append(el('p', 'No hay facturas con ese filtro.', 'gs__empty'));
+        for (const d of list) {
+          const row = el('div', '', 'dc__item');
+          const info = el('div', '', 'dc__info');
+          info.append(el('span', d.name || d.email, 'dc__name'), el('span', `Estancia del ${day(d.check_in)} al ${day(d.check_out)}`, 'dc__meta'));
+          row.append(
+            el('span', 'PDF', 'dc__icon'),
+            info,
+            btn('Ver', 'gs__btn gs__btn--solid', async () => {
+              const { data } = await sb.storage.from('facturas').createSignedUrl(d.path, 120);
+              if (data) window.open(data.signedUrl, '_blank', 'noopener');
+            }),
+          );
+          box.append(row);
+        }
+      }
+      docForm.addEventListener('input', renderDocs);
+      docForm.addEventListener('submit', (e) => e.preventDefault());
 
       show();
     </script>
@@ -1346,6 +1409,63 @@ import { spaceLabels } from '../data/photos';
       .ph__icon:hover,
       .ph__link:hover {
         background: var(--sky);
+      }
+
+      /* Documentos */
+      .dc__filters {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: end;
+        gap: 1rem;
+        margin: 0 auto 2rem;
+        padding: 1.25rem;
+        max-width: 38rem;
+        background: var(--gs-sky);
+        border-radius: var(--gs-r);
+      }
+      .dc__filters select,
+      .dc__filters input {
+        background: #fff !important;
+      }
+      .dc__search {
+        flex: 1 1 14rem;
+      }
+      .dc__list {
+        display: grid;
+        gap: 0.75rem;
+        text-align: left;
+      }
+      .dc__item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
+      }
+      .dc__icon {
+        display: grid;
+        place-items: center;
+        width: 2.6rem;
+        height: 2.6rem;
+        border-radius: 8px;
+        background: #fff;
+        font-size: calc(0.62rem + 2px);
+        letter-spacing: 0.08em;
+      }
+      .dc__info {
+        display: grid;
+        gap: 0.15rem;
+        flex: 1;
+        min-width: 0;
+      }
+      .dc__name {
+        overflow-wrap: anywhere;
+      }
+      .dc__meta {
+        font-size: var(--fs-small);
+        opacity: 0.75;
       }
 
       @media (max-width: 700px) {
