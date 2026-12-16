@@ -45,7 +45,7 @@ Ya traen calendario, pagos, correos, app móvil y sincronización con Airbnb/Boo
 - Crear la cuenta gratuita de Brevo (a nombre de la casa) y verificar el dominio casitamatamala.com para enviar correos (registros DNS en Dinahosting).
 - Que el propietario abra la cuenta de la pasarela de pago (pide NIF y cuenta bancaria).
 - Precios por noche, limpieza, estancia mínima, horas de entrada y salida, capacidad.
-- Saber si la casa estará también en Airbnb o Booking (para sincronizar calendarios y no duplicar reservas).
+- ~~Saber si la casa estará también en Airbnb o Booking~~ → **No** (Bea, 16/12/2026): la web es el único canal, no hace falta sincronizar calendarios. Refuerza la opción del sistema propio.
 
 ## Orden de trabajo propuesto
 
