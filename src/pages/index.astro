@@ -241,6 +241,8 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
     opacity: 0.5;
   }
   .home__duo {
+    /* Misma altura para las fotos de la galería y el mapa (decisión de Bea) */
+    --duo-h: clamp(11rem, 16vw, 16rem);
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: clamp(2rem, 4vw, 4rem);
@@ -249,6 +251,14 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   .home__map :global(.zona-wrap) {
     margin: 0;
     max-width: none;
+  }
+  .home__map :global(.zona) {
+    height: var(--duo-h);
+  }
+  /* Mismo alto en los dos encabezados para que fotos y mapa empiecen a la vez */
+  .home__duo .home__strip-head {
+    height: 1.75rem;
+    align-items: center;
   }
   @media (max-width: 900px) {
     .home__duo {
@@ -268,8 +278,8 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
   }
   .strip :global(picture) {
     flex: 0 0 auto;
-    width: clamp(12rem, 17vw, 17rem);
-    height: auto;
+    height: var(--duo-h);
+    width: auto;
     aspect-ratio: 4 / 3;
   }
   .strip :global(img) {
