@@ -25,7 +25,7 @@ Web profesional para **Casita Matamala**, casa de alquiler vacacional. **Nunca l
 
 - Editorial, contemporánea, ultra visual. Más cerca de arquitectura o alojamiento boutique que de "casa rural".
 - Tipografía **DM Sans**; todos los tamaños llevan +2 px sobre la escala original (decisión de Bea, 16/12/2026; los tokens `--fs-*` ya lo incluyen) ( el favicon sigue siendo una M de Montserrat Bold). **Nada de cursivas, itálicas, manuscritas ni caligráficas.**
-- **La web es una hoja clara que flota sobre una foto de fondo fija** (como la referencia), con margen alrededor.
+- **La web es una hoja que flota sobre una foto de fondo fija** (como la referencia), con margen alrededor y esquinas redondeadas (14 px; el mapa, 10 px).
 - **Títulos pequeños, en MAYÚSCULAS, peso fino y espaciados.** Nada de títulos enormes ni palabras en negrita.
 - Ordenador: sin botón de menú; navegación en texto Inicio · Galería · Contacto y botón Reservar. El menú desplegable solo en móvil.
 - **Sin cremas ni beiges.** Paleta actual: hoja marrón chocolate `#2b1a12` (aclarado por Bea), texto blanco, acento cálido `#f2a98c` para avisos, botón Reservar activo naranja marrón `#b8642a`.

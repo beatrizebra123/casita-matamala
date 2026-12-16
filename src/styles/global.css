@@ -117,7 +117,7 @@ h3 {
   z-index: 1;
   margin: var(--frame-top) var(--frame) var(--frame);
   background: var(--paper);
-  border-radius: 4px;
+  border-radius: 14px; /* esquinas redondeadas (decisión de Bea) */
   overflow: clip;
 }
 
