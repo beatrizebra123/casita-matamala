@@ -135,7 +135,7 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
       </dl>
 
       <dl class="bf__price">
-        <div><dt>Alojamiento · <span data-s="nights">0</span> noches</dt><dd>— €</dd></div>
+        <div><dt>Alojamiento (<span data-s="nights">0</span> noches)</dt><dd>— €</dd></div>
         <div><dt>Limpieza</dt><dd>— €</dd></div>
         <div class="bf__total"><dt>Total <span class="label">IVA incluido</span></dt><dd>— €</dd></div>
       </dl>
@@ -152,7 +152,7 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
 
       <button class="btn btn--solid bf__cta" type="submit">Continuar al pago <span aria-hidden="true">→</span></button>
       <p class="bf__msg label" data-bf-msg hidden>Demo: aquí se abriría el pago seguro del proveedor. Al confirmarse, esas fechas se tachan en el calendario y recibirás por correo la guía de llegada en PDF, también descargable desde la confirmación.</p>
-      <p class="bf__demo label">Demo · no se envía ni se guarda ningún dato</p>
+      <p class="bf__demo label">Demo: no se envía ni se guarda ningún dato</p>
     </aside>
   </form>
 </dialog>
@@ -181,7 +181,7 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
 
     function setupGuest(block: HTMLElement, i: number) {
       const titular = i === 0;
-      block.querySelector('[data-guest-title]')!.textContent = titular ? 'Huésped 1 · titular de la reserva' : `Huésped ${i + 1}`;
+      block.querySelector('[data-guest-title]')!.textContent = titular ? 'Huésped 1, titular de la reserva' : `Huésped ${i + 1}`;
       // Nombres de campo únicos por huésped (h1_nombre, h2_nombre...)
       block.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-f]').forEach((el) => {
         el.name = `h${i + 1}_${el.dataset.f}`;
