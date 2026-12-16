@@ -75,7 +75,7 @@ docs/                Planificación y dirección visual
 3. Galería, contacto y responsive.
 4. Motor de reservas, pagos y correos (comparativa antes de contratar).
 5. Asistente de IA y base de conocimiento.
-6. Panel privado `/gestion` (propuesta en `docs/gestion.md`; esperar aprobación).
+6. Panel privado `/gestion` (`src/pages/gestion.astro`): inicio de sesión de Supabase, solo cuentas de la tabla `admins`; calendario (bloquear días), reservas, valoraciones (publicar y contestar); fotos pendiente. El calendario público lee `noches_ocupadas` de Supabase.
 7. SEO, seguridad, textos legales y pruebas.
 8. Publicación y dominio (solo con autorización).
 

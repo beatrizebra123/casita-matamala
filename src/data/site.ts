@@ -20,6 +20,13 @@ export const site = {
    * no es una clave). Vacía = modo demo. Se obtiene en Brevo → Contactos → Formularios.
    */
   newsletterAction: '' as string,
+  /**
+   * Supabase (proyecto "casa matamala", organización gratuita "Matazuela").
+   * La clave publicable es pública por diseño: lo que se puede leer lo deciden
+   * las reglas de acceso (RLS) de la base de datos. La clave secreta NUNCA va aquí.
+   */
+  supabaseUrl: 'https://mxslamcadltmucfeaprm.supabase.co',
+  supabaseKey: 'sb_publishable_BKjlMdUGVqOBuRVoFFF9tg_ej_89zgQ',
   defaultLocale: 'es' as const,
   locales: ['es', 'en'] as const,
 };

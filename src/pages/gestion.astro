@@ -1,0 +1,382 @@
+---
+/**
+ * /gestion — panel privado del propietario.
+ * La página es pública (estática), pero no muestra ni puede leer nada sin iniciar
+ * sesión: los datos los protege Supabase con sus reglas de acceso (RLS) y solo
+ * las cuentas de la tabla `admins` pueden verlos o cambiarlos.
+ * Nunca se indexa. No guarda datos de huéspedes en el navegador.
+ */
+import '@fontsource-variable/dm-sans';
+import '../styles/global.css';
+import { url } from '../data/site';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Gestión</title>
+    <link rel="icon" type="image/png" sizes="48x48" href={url('/favicon-48.png')} />
+  </head>
+  <body class="gs">
+    <main class="gs__sheet">
+      <header class="gs__top">
+        <h1 class="gs__title">Gestión · Casita Matamala</h1>
+        <button class="gs__link" type="button" data-logout hidden>Cerrar sesión</button>
+      </header>
+
+      <!-- Inicio de sesión -->
+      <form class="gs__login" data-login hidden>
+        <label>Correo <input type="email" name="email" autocomplete="username" required /></label>
+        <label>Contraseña <input type="password" name="password" autocomplete="current-password" required /></label>
+        <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
+        <p class="gs__msg" data-login-msg role="status"></p>
+      </form>
+
+      <!-- Panel -->
+      <div data-panel hidden>
+        <nav class="gs__tabs" role="tablist">
+          <button type="button" role="tab" data-tab="cal" aria-selected="true">Calendario</button>
+          <button type="button" role="tab" data-tab="res" aria-selected="false">Reservas</button>
+          <button type="button" role="tab" data-tab="val" aria-selected="false">Valoraciones</button>
+          <button type="button" role="tab" data-tab="fot" aria-selected="false">Fotos</button>
+        </nav>
+
+        <section data-pane="cal">
+          <h2 class="gs__h">Bloquear fechas</h2>
+          <form class="gs__row" data-block>
+            <label>Desde (primera noche) <input type="date" name="start" required /></label>
+            <label>Hasta (día de salida) <input type="date" name="end" required /></label>
+            <label class="gs__grow">Nota privada <input type="text" name="note" maxlength="120" placeholder="Opcional" /></label>
+            <button class="btn" type="submit">Bloquear</button>
+          </form>
+          <p class="gs__msg" data-block-msg role="status"></p>
+          <h2 class="gs__h">Fechas bloqueadas</h2>
+          <ul class="gs__list" data-blocked></ul>
+        </section>
+
+        <section data-pane="res" hidden>
+          <h2 class="gs__h">Próximas reservas</h2>
+          <ul class="gs__list" data-bookings></ul>
+        </section>
+
+        <section data-pane="val" hidden>
+          <h2 class="gs__h">Valoraciones</h2>
+          <p class="gs__note">Solo se ven en la web las que marques como publicadas.</p>
+          <ul class="gs__list" data-reviews></ul>
+        </section>
+
+        <section data-pane="fot" hidden>
+          <h2 class="gs__h">Fotos</h2>
+          <p class="gs__note">Próximamente: subir, ordenar y quitar fotos desde aquí.</p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      import { createClient } from '@supabase/supabase-js';
+      import { site } from '../data/site';
+
+      // La sesión se guarda en sessionStorage: se cierra al cerrar la pestaña.
+      const sb = createClient(site.supabaseUrl, site.supabaseKey, {
+        auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true },
+      });
+
+      const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+      const login = $<HTMLFormElement>('[data-login]');
+      const panel = $('[data-panel]');
+      const logout = $<HTMLButtonElement>('[data-logout]');
+      const loginMsg = $('[data-login-msg]');
+      const fmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+      const day = (s: string) => fmt.format(new Date(`${s}T00:00`));
+      const today = new Date().toISOString().slice(0, 10);
+
+      /** Crea un elemento con texto (nunca innerHTML con datos de la base de datos). */
+      function el(tag: string, text = '', cls = '') {
+        const e = document.createElement(tag);
+        if (text) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      }
+
+      async function show() {
+        const { data } = await sb.auth.getSession();
+        if (!data.session) {
+          login.hidden = false;
+          panel.hidden = logout.hidden = true;
+          return;
+        }
+        const { data: admin } = await sb.rpc('is_admin');
+        if (!admin) {
+          await sb.auth.signOut();
+          login.hidden = false;
+          loginMsg.textContent = 'Esta cuenta no tiene acceso a la gestión.';
+          return;
+        }
+        login.hidden = true;
+        panel.hidden = logout.hidden = false;
+        loadBlocked();
+        loadBookings();
+        loadReviews();
+      }
+
+      login.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(login);
+        loginMsg.textContent = 'Entrando…';
+        const { error } = await sb.auth.signInWithPassword({
+          email: String(f.get('email')),
+          password: String(f.get('password')),
+        });
+        loginMsg.textContent = error ? 'Correo o contraseña incorrectos.' : '';
+        login.reset();
+        if (!error) show();
+      });
+
+      logout.addEventListener('click', async () => {
+        await sb.auth.signOut();
+        location.reload();
+      });
+
+      // Pestañas
+      document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
+        b.addEventListener('click', () => {
+          document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+          document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
+        })
+      );
+
+      // ── Calendario ────────────────────────────────────────────────────────
+      const blockForm = $<HTMLFormElement>('[data-block]');
+      const blockMsg = $('[data-block-msg]');
+      blockForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(blockForm);
+        const start = String(f.get('start'));
+        const end = String(f.get('end'));
+        if (end <= start) return (blockMsg.textContent = 'El día de salida tiene que ser posterior.');
+        const { error } = await sb.from('blocked_dates').insert({ start_date: start, end_date: end, note: String(f.get('note') || '') || null });
+        blockMsg.textContent = error ? 'No se ha podido guardar.' : 'Fechas bloqueadas. Ya salen tachadas en la web.';
+        if (!error) {
+          blockForm.reset();
+          loadBlocked();
+        }
+      });
+
+      async function loadBlocked() {
+        const ul = $('[data-blocked]');
+        const { data, error } = await sb.from('blocked_dates').select('id,start_date,end_date,note').gte('end_date', today).order('start_date');
+        ul.replaceChildren();
+        if (error) return ul.append(el('li', 'No se han podido cargar.'));
+        if (!data.length) return ul.append(el('li', 'No hay fechas bloqueadas.'));
+        for (const b of data) {
+          const li = el('li');
+          li.append(el('span', `${day(b.start_date)} → ${day(b.end_date)}${b.note ? ` · ${b.note}` : ''}`));
+          const del = el('button', 'Desbloquear', 'gs__link') as HTMLButtonElement;
+          del.type = 'button';
+          del.addEventListener('click', async () => {
+            if (!confirm('¿Desbloquear estas fechas?')) return;
+            await sb.from('blocked_dates').delete().eq('id', b.id);
+            loadBlocked();
+          });
+          li.append(del);
+          ul.append(li);
+        }
+      }
+
+      // ── Reservas ──────────────────────────────────────────────────────────
+      async function loadBookings() {
+        const ul = $('[data-bookings]');
+        const { data, error } = await sb
+          .from('bookings')
+          .select('id,check_in,check_out,guests_count,status,contact_email,contact_phone,total_cents')
+          .gte('check_out', today)
+          .order('check_in');
+        ul.replaceChildren();
+        if (error) return ul.append(el('li', 'No se han podido cargar.'));
+        if (!data.length) return ul.append(el('li', 'Todavía no hay reservas.'));
+        for (const r of data) {
+          const li = el('li');
+          li.append(
+            el('span', `${day(r.check_in)} → ${day(r.check_out)} · ${r.guests_count} huéspedes · ${r.status}`),
+            el('span', [r.contact_email, r.contact_phone, r.total_cents != null ? `${(r.total_cents / 100).toFixed(2)} €` : ''].filter(Boolean).join(' · '), 'gs__sub')
+          );
+          ul.append(li);
+        }
+      }
+
+      // ── Valoraciones ──────────────────────────────────────────────────────
+      async function loadReviews() {
+        const ul = $('[data-reviews]');
+        const { data, error } = await sb.from('reviews').select('id,rating,body,author_name,published,reply,created_at').order('created_at', { ascending: false });
+        ul.replaceChildren();
+        if (error) return ul.append(el('li', 'No se han podido cargar.'));
+        if (!data.length) return ul.append(el('li', 'Todavía no hay valoraciones.'));
+        for (const r of data) {
+          const li = el('li', '', 'gs__rv');
+          li.append(el('span', `${'★'.repeat(r.rating)} · ${r.author_name}`), el('p', r.body));
+          const reply = el('textarea') as HTMLTextAreaElement;
+          reply.value = r.reply ?? '';
+          reply.placeholder = 'Tu respuesta (opcional)';
+          reply.maxLength = 2000;
+          const pub = el('label', '', 'gs__check');
+          const cb = el('input') as HTMLInputElement;
+          cb.type = 'checkbox';
+          cb.checked = r.published;
+          pub.append(cb, el('span', 'Publicada en la web'));
+          const save = el('button', 'Guardar', 'btn') as HTMLButtonElement;
+          save.type = 'button';
+          save.addEventListener('click', async () => {
+            const text = reply.value.trim();
+            const { error } = await sb
+              .from('reviews')
+              .update({ published: cb.checked, reply: text || null, replied_at: text ? new Date().toISOString() : null })
+              .eq('id', r.id);
+            save.textContent = error ? 'Error' : 'Guardado';
+            setTimeout(() => (save.textContent = 'Guardar'), 1500);
+          });
+          li.append(reply, pub, save);
+          ul.append(li);
+        }
+      }
+
+      show();
+    </script>
+
+    <style>
+      .gs {
+        min-height: 100svh;
+        background: var(--paper);
+        color: var(--ink);
+        padding: clamp(1rem, 3vw, 2.5rem);
+      }
+      .gs__sheet {
+        max-width: 56rem;
+        margin: 0 auto;
+      }
+      .gs__top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 2.5rem;
+      }
+      .gs__title,
+      .gs__h {
+        margin: 0;
+        font-size: var(--fs-label);
+        font-weight: 400;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .gs__h {
+        margin: 2.5rem 0 1rem;
+      }
+      .gs label {
+        display: grid;
+        gap: 0.4rem;
+        font-size: var(--fs-small);
+      }
+      .gs input[type='email'],
+      .gs input[type='password'],
+      .gs input[type='date'],
+      .gs input[type='text'],
+      .gs textarea {
+        min-height: 2.75rem;
+        padding: 0.4rem 0.6rem;
+        border: 1px solid currentColor;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: var(--fs-body);
+        color-scheme: dark;
+      }
+      .gs textarea {
+        width: 100%;
+        min-height: 5rem;
+        resize: vertical;
+      }
+      .gs__login {
+        display: grid;
+        gap: 1.25rem;
+        max-width: 22rem;
+      }
+      .gs__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: end;
+      }
+      .gs__grow {
+        flex: 1 1 12rem;
+      }
+      .gs__tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+      }
+      .gs__tabs button,
+      .gs__link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: var(--fs-label);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        text-underline-offset: 0.35em;
+      }
+      .gs__tabs button[aria-selected='true'],
+      .gs__link:hover {
+        text-decoration: underline;
+      }
+      .gs__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.75rem;
+      }
+      .gs__list li {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      }
+      .gs__rv {
+        display: grid !important;
+      }
+      .gs__rv p {
+        margin: 0;
+      }
+      .gs__sub {
+        flex-basis: 100%;
+        font-size: var(--fs-small);
+      }
+      .gs__check {
+        display: flex !important;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .gs__msg,
+      .gs__note {
+        margin: 0.75rem 0 0;
+        font-size: var(--fs-small);
+      }
+      .gs__msg:empty {
+        display: none;
+      }
+      .gs [hidden] {
+        display: none !important;
+      }
+    </style>
+  </body>
+</html>

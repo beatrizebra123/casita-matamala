@@ -42,6 +42,9 @@
 </div>
 
 <script>
+  import { site } from "../../data/site";
+  const SB_URL = site.supabaseUrl;
+  const SB_KEY = site.supabaseKey;
   const root = document.querySelector<HTMLElement>('[data-cal]');
   if (root) init(root);
 
@@ -70,13 +73,9 @@
     const same = (a: Date | null, b: Date) => !!a && a.getTime() === b.getTime();
     const diff = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 864e5);
 
-    // Ocupación ficticia y determinista (solo demo). Una noche ocupada = ese día no se puede entrar.
+    // Noches ocupadas reales (reservas confirmadas y días bloqueados en /gestion),
+    // leídas de Supabase. Solo llegan fechas, ningún otro dato.
     const busy = new Set<string>();
-    for (let i = 3; i < 240; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() + i);
-      if ((d.getDate() * 7 + d.getMonth() * 13) % 29 < 3) busy.add(key(d));
-    }
     const isBusy = (d: Date) => busy.has(key(d));
     const iso = (d: Date) =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -98,6 +97,24 @@
       hint.textContent = 'Fechas reservadas';
       render();
     });
+    async function loadBusy() {
+      const from = new Date(today);
+      const to = new Date(today);
+      to.setDate(to.getDate() + 400);
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/noches_ocupadas`, {
+          method: 'POST',
+          headers: { apikey: SB_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ desde: iso(from), hasta: iso(to) }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const nights = (await res.json()) as string[];
+        nights.forEach((n) => busy.add(key(new Date(`${n}T00:00`))));
+        render();
+      } catch {
+        hint.textContent = 'No se ha podido cargar la disponibilidad';
+      }
+    }
     const rangeBusy = (a: Date, b: Date) => {
       const d = new Date(a);
       while (d < b) {
@@ -204,6 +221,7 @@
     });
 
     render();
+    loadBusy();
   }
 </script>
 
