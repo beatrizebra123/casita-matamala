@@ -32,6 +32,10 @@ import { url } from '../data/site';
       <form class="gs__login" data-login hidden>
         <label>Correo <input type="email" name="email" autocomplete="username" required /></label>
         <label>Contraseña <input type="password" name="password" autocomplete="current-password" required /></label>
+        <label class="gs__check">
+          <input type="checkbox" name="remember" />
+          <span>Mantener la sesión en este dispositivo (cierra la sesión en todos los demás)</span>
+        </label>
         <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
         <p class="gs__msg" data-login-msg role="status"></p>
       </form>
@@ -80,9 +84,21 @@ import { url } from '../data/site';
       import { createClient } from '@supabase/supabase-js';
       import { site } from '../data/site';
 
-      // La sesión se guarda en sessionStorage: se cierra al cerrar la pestaña.
+      // Por defecto la sesión vive en sessionStorage y se cierra al cerrar la pestaña.
+      // Con "Mantener la sesión" pasa a localStorage en ESTE dispositivo y se cierran
+      // las sesiones de todos los demás: solo un dispositivo de confianza queda abierto.
+      const REMEMBER = 'gs-remember';
+      const store = () => (localStorage.getItem(REMEMBER) ? localStorage : sessionStorage);
+      const storage = {
+        getItem: (k: string) => store().getItem(k),
+        setItem: (k: string, v: string) => store().setItem(k, v),
+        removeItem: (k: string) => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        },
+      };
       const sb = createClient(site.supabaseUrl, site.supabaseKey, {
-        auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true },
+        auth: { storage, persistSession: true, autoRefreshToken: true },
       });
 
       const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -127,17 +143,23 @@ import { url } from '../data/site';
         e.preventDefault();
         const f = new FormData(login);
         loginMsg.textContent = 'Entrando…';
+        if (f.get('remember')) localStorage.setItem(REMEMBER, '1');
+        else localStorage.removeItem(REMEMBER);
         const { error } = await sb.auth.signInWithPassword({
           email: String(f.get('email')),
           password: String(f.get('password')),
         });
         loginMsg.textContent = error ? 'Correo o contraseña incorrectos.' : '';
         login.reset();
-        if (!error) show();
+        if (error) return localStorage.removeItem(REMEMBER);
+        // Dispositivo de confianza: se cierran las sesiones abiertas en cualquier otro sitio.
+        if (localStorage.getItem(REMEMBER)) await sb.auth.signOut({ scope: 'others' });
+        show();
       });
 
       logout.addEventListener('click', async () => {
         await sb.auth.signOut();
+        localStorage.removeItem(REMEMBER);
         location.reload();
       });
 
