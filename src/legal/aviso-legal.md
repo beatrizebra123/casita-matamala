@@ -11,7 +11,7 @@ En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad 
 
 ## Objeto
 
-Esta web informa sobre Casita Matamala, alojamiento de uso turístico situado en Matamala (Matabuena, Segovia), y permite consultar disponibilidad y solicitar reservas.
+Esta web informa sobre Casita Matamala, alojamiento de uso turístico en la provincia de Segovia, y permite consultar disponibilidad y solicitar reservas.
 
 ## Condiciones de uso
 

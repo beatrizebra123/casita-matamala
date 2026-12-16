@@ -1,6 +1,6 @@
 # Casita Matamala — web
 
-Web de la casa rural de alquiler vacacional Casita Matamala. Proyecto privado.
+Web de Casita Matamala, casa de alquiler vacacional en la sierra de Segovia. Proyecto privado.
 
 ## Requisitos
 

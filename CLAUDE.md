@@ -1,6 +1,6 @@
 # CLAUDE.md — Instrucciones permanentes del proyecto Casita Matamala
 
-Web profesional para **Casita Matamala**, casa rural de alquiler vacacional. Dirección creativa: Bea (diseñadora gráfica). Propietario: su padre.
+Web profesional para **Casita Matamala**, casa de alquiler vacacional. **Nunca llamarla "casa rural"** (decisión de Bea) ni decir dónde está exactamente en los textos: hablar del campo y la sierra de Segovia. Dirección creativa: Bea (diseñadora gráfica). Propietario: su padre.
 
 ## Pila técnica
 
