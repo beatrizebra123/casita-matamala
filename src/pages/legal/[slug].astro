@@ -45,7 +45,7 @@ const html = doc ? (await doc.compiledContent()).replace(/href="legal:([a-z-]+)"
     color: var(--rust);
   }
   .lg__body {
-    font-size: calc(0.95rem + 2px);
+    font-size: var(--fs-body);
     line-height: 1.65;
   }
   .lg__body :global(h2) {
@@ -74,7 +74,7 @@ const html = doc ? (await doc.compiledContent()).replace(/href="legal:([a-z-]+)"
     width: 100%;
     margin: 1rem 0;
     border-collapse: collapse;
-    font-size: calc(0.9rem + 2px);
+    font-size: var(--fs-body);
   }
   .lg__body :global(th),
   .lg__body :global(td) {
