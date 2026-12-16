@@ -14,10 +14,16 @@ const hero = photos.porcheTerraza; // butacas amarillas bajo la pérgola (elegid
 const strip = allPhotos.filter((p) => p.id !== hero.id);
 ---
 
-<BaseLayout>
+<BaseLayout description="Casita Matamala: casa rural con jardín y porche en Matamala (Segovia), en la falda de la sierra. Reserva online tu escapada.">
   <!-- 1. Hueco a la izquierda con el título; foto interior hasta el borde derecho de la hoja -->
   <section class="hero">
-    <h1 class="hero__title" data-reveal>Casita<br />Matamala</h1>
+    <div class="hero__text" data-reveal>
+      <h1 class="hero__title">Casita<br />Matamala</h1>
+      <!-- Párrafo corto para buscadores (decisión de Bea) -->
+      <p class="hero__intro">
+        Casa rural con jardín y porche en Matamala, Segovia, en la falda de la sierra. Naturaleza, calma y pueblos como Pedraza muy cerca.
+      </p>
+    </div>
     <figure class="hero__media">
       <Photo photo={hero} sizes="(max-width: 800px) 100vw, 70vw" eager />
     </figure>
@@ -96,9 +102,19 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
     align-items: center;
     padding-top: clamp(0.5rem, 1.5vw, 1.5rem);
   }
-  .hero__title {
+  .hero__text {
     padding-left: calc(var(--gutter) * 2); /* sangrado a la izquierda */
     padding-right: var(--gutter);
+  }
+  .hero__intro {
+    margin: 1rem 0 0;
+    max-width: 24ch;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    opacity: 0.85;
+  }
+  .hero__title {
+    margin: 0;
     font-size: clamp(1.35rem, 1.05rem + 1vw, 2rem);
     font-weight: 300;
     letter-spacing: 0.08em;
@@ -261,8 +277,13 @@ const strip = allPhotos.filter((p) => p.id !== hero.id);
     .hero {
       grid-template-columns: 1fr;
     }
-    .hero__title {
+    .hero__text {
       padding: 0.5rem var(--gutter) 1.5rem calc(var(--gutter) * 1.5);
+    }
+    .hero__intro {
+      max-width: 34ch;
+    }
+    .hero__title {
       font-size: 1rem;
       letter-spacing: 0.06em;
     }
