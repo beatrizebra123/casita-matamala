@@ -2,12 +2,18 @@
 import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Photo from '../components/Photo.astro';
-import { allPhotos, spaceLabels, type Space } from '../data/photos';
+import { loadPhotos, spaceLabels, type Space } from '../data/photos';
 
 // Galería por espacios, dos columnas, sin animaciones en las fotos. Clic para pantalla completa.
+const { all } = await loadPhotos();
 const items = await Promise.all(
-  allPhotos.map(async (p) => {
-    const full = await getImage({ src: p.src, width: Math.min(2400, p.src.width), format: 'webp', quality: 85 });
+  all.map(async (p) => {
+    const w = Math.min(2400, p.width);
+    const full = await getImage(
+      typeof p.src === 'string'
+        ? { src: p.src, width: w, height: Math.round((w * p.height) / p.width), format: 'webp', quality: 85 }
+        : { src: p.src, width: w, format: 'webp', quality: 85 },
+    );
     return { ...p, full: full.src };
   }),
 );

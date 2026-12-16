@@ -1,14 +1,18 @@
 ---
 /**
- * /gestion — panel privado del propietario.
- * La página es pública (estática), pero no muestra ni puede leer nada sin iniciar
- * sesión: los datos los protege Supabase con sus reglas de acceso (RLS) y solo
- * las cuentas de la tabla `admins` pueden verlos o cambiarlos.
- * Nunca se indexa. No guarda datos de huéspedes en el navegador.
+ * /gestion — panel privado del propietario (diseño de Bea: fondo blanco, como una landing).
+ * Secciones: Calendario (bloquear días en un calendario visual), Reservas (próximas y
+ * anteriores, con datos, factura y valoración), Valoraciones (publicar y contestar; la
+ * respuesta sale en la portada) y Fotos (galería, portada, añadir, sustituir, ordenar).
+ *
+ * La página es estática y pública, pero no muestra ni puede leer nada sin iniciar sesión:
+ * los datos los protege Supabase (RLS) y solo las cuentas de la tabla `admins` acceden.
+ * Nunca se indexa. Los datos de huéspedes no se guardan en el navegador.
  */
 import '@fontsource-variable/dm-sans';
 import '../styles/global.css';
 import { url } from '../data/site';
+import { spaceLabels } from '../data/photos';
 ---
 
 <!doctype html>
@@ -21,122 +25,157 @@ import { url } from '../data/site';
     <title>Gestión</title>
     <link rel="icon" type="image/png" sizes="48x48" href={url('/favicon-48.png')} />
   </head>
-  <body class="gs">
-    <main class="gs__sheet">
-      <header class="gs__top">
-        <h1 class="gs__title">Gestión Casita Matamala</h1>
-        <button class="gs__link" type="button" data-logout hidden>Cerrar sesión</button>
-      </header>
+  <body class="gs" data-thumbs={url('/gestion/fotos-web.json')} data-spaces={JSON.stringify(spaceLabels)}>
+    <header class="gs__top">
+      <h1 class="gs__title">Gestión Casita Matamala</h1>
+      <nav class="gs__nav" data-panel hidden>
+        <a href="#calendario">Calendario</a>
+        <a href="#reservas">Reservas</a>
+        <a href="#valoraciones">Valoraciones</a>
+        <a href="#fotos">Fotos</a>
+        <button type="button" data-logout>Cerrar sesión</button>
+      </nav>
+    </header>
 
-      <!-- Inicio de sesión -->
-      <form class="gs__login" data-login hidden>
-        <label>Correo <input type="email" name="email" autocomplete="username" required /></label>
-        <label>Contraseña <input type="password" name="password" autocomplete="current-password" required /></label>
-        <label class="gs__check">
-          <input type="checkbox" name="remember" />
-          <span>Mantener la sesión en este dispositivo (cierra la sesión en todos los demás)</span>
-        </label>
-        <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
-        <p class="gs__msg" data-login-msg role="status"></p>
-      </form>
+    <!-- Inicio de sesión -->
+    <form class="gs__login" data-login hidden>
+      <label>Correo <input type="email" name="email" autocomplete="username" required /></label>
+      <label>Contraseña <input type="password" name="password" autocomplete="current-password" required /></label>
+      <label class="gs__check">
+        <input type="checkbox" name="remember" />
+        <span>Mantener la sesión en este dispositivo (cierra la sesión en todos los demás)</span>
+      </label>
+      <button class="gs__btn gs__btn--solid" type="submit">Entrar</button>
+      <p class="gs__msg" data-login-msg role="status"></p>
+    </form>
 
-      <!-- Panel -->
-      <div data-panel hidden>
-        <nav class="gs__tabs" role="tablist">
-          <button type="button" role="tab" data-tab="cal" aria-selected="true">Calendario</button>
-          <button type="button" role="tab" data-tab="res" aria-selected="false">Reservas</button>
-          <button type="button" role="tab" data-tab="val" aria-selected="false">Valoraciones</button>
-          <button type="button" role="tab" data-tab="fot" aria-selected="false">Fotos</button>
-        </nav>
+    <main data-panel hidden>
+      <!-- 1. Calendario -->
+      <section class="gs__sec" id="calendario">
+        <h2 class="gs__h">Calendario</h2>
+        <p class="gs__note">Pulsa el primer día y luego el día de salida para bloquear. Pulsa un día bloqueado para desbloquearlo.</p>
+        <div class="cl">
+          <div class="cl__bar">
+            <button type="button" class="gs__arrow" data-cal-prev aria-label="Mes anterior">←</button>
+            <button type="button" class="gs__arrow" data-cal-next aria-label="Mes siguiente">→</button>
+          </div>
+          <div class="cl__months" data-cal></div>
+          <ul class="cl__legend">
+            <li><span class="cl__sw cl__sw--free"></span>Libre</li>
+            <li><span class="cl__sw cl__sw--block"></span>Bloqueado</li>
+            <li><span class="cl__sw cl__sw--book"></span>Reservado</li>
+          </ul>
+          <div class="cl__action" data-cal-action hidden></div>
+        </div>
+      </section>
 
-        <section data-pane="cal">
-          <h2 class="gs__h">Bloquear fechas</h2>
-          <form class="gs__row" data-block>
-            <label>Desde (primera noche) <input type="date" name="start" required /></label>
-            <label>Hasta (día de salida) <input type="date" name="end" required /></label>
-            <label class="gs__grow">Nota privada <input type="text" name="note" maxlength="120" placeholder="Opcional" /></label>
-            <button class="btn" type="submit">Bloquear</button>
-          </form>
-          <p class="gs__msg" data-block-msg role="status"></p>
-          <h2 class="gs__h">Fechas bloqueadas</h2>
-          <ul class="gs__list" data-blocked></ul>
-        </section>
+      <!-- 2. Reservas -->
+      <section class="gs__sec" id="reservas">
+        <h2 class="gs__h">Reservas</h2>
+        <div class="gs__seg" role="tablist">
+          <button type="button" data-bk-tab="next" aria-selected="true">Próximas</button>
+          <button type="button" data-bk-tab="past" aria-selected="false">Anteriores</button>
+        </div>
+        <div class="gs__cards" data-bookings></div>
+      </section>
 
-        <section data-pane="res" hidden>
-          <h2 class="gs__h">Próximas reservas</h2>
-          <ul class="gs__list" data-bookings></ul>
-        </section>
+      <!-- 3. Valoraciones -->
+      <section class="gs__sec" id="valoraciones">
+        <h2 class="gs__h">Valoraciones</h2>
+        <p class="gs__note">Las publicadas salen en la portada. Tu respuesta aparece debajo de cada valoración.</p>
+        <div class="gs__cards" data-reviews></div>
+      </section>
 
-        <section data-pane="val" hidden>
-          <h2 class="gs__h">Valoraciones</h2>
-          <p class="gs__note">Solo se ven en la web las que marques como publicadas.</p>
-          <ul class="gs__list" data-reviews></ul>
-        </section>
-
-        <section data-pane="fot" hidden>
-          <h2 class="gs__h">Fotos</h2>
-          <p class="gs__note">Próximamente: subir, ordenar y quitar fotos desde aquí.</p>
-        </section>
-      </div>
+      <!-- 4. Fotos -->
+      <section class="gs__sec" id="fotos">
+        <h2 class="gs__h">Fotos</h2>
+        <p class="gs__note">Los cambios de fotos aparecen en la web en unos 30 minutos.</p>
+        <form class="ph__add" data-ph-add>
+          <label>Espacio <select name="space" data-space-select></select></label>
+          <label class="gs__file">
+            <span class="gs__btn gs__btn--solid">Añadir fotos a la galería</span>
+            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden />
+          </label>
+          <p class="gs__msg" data-ph-msg role="status"></p>
+        </form>
+        <div class="ph__grid" data-photos></div>
+      </section>
     </main>
 
     <script>
       import { createClient } from '@supabase/supabase-js';
       import { site } from '../data/site';
 
-      // Por defecto la sesión vive en sessionStorage y se cierra al cerrar la pestaña.
-      // Con "Mantener la sesión" pasa a localStorage en ESTE dispositivo y se cierran
-      // las sesiones de todos los demás: solo un dispositivo de confianza queda abierto.
+      // ── Sesión ─────────────────────────────────────────────────────────────
+      // Por defecto vive en sessionStorage (se cierra al cerrar la pestaña). Con "Mantener
+      // la sesión" pasa a localStorage en ESTE dispositivo y se cierran las de los demás.
       const REMEMBER = 'gs-remember';
       const store = () => (localStorage.getItem(REMEMBER) ? localStorage : sessionStorage);
-      const storage = {
-        getItem: (k: string) => store().getItem(k),
-        setItem: (k: string, v: string) => store().setItem(k, v),
-        removeItem: (k: string) => {
-          localStorage.removeItem(k);
-          sessionStorage.removeItem(k);
-        },
-      };
       const sb = createClient(site.supabaseUrl, site.supabaseKey, {
-        auth: { storage, persistSession: true, autoRefreshToken: true },
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          storage: {
+            getItem: (k) => store().getItem(k),
+            setItem: (k, v) => store().setItem(k, v),
+            removeItem: (k) => {
+              localStorage.removeItem(k);
+              sessionStorage.removeItem(k);
+            },
+          },
+        },
       });
 
-      const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
-      const login = $<HTMLFormElement>('[data-login]');
-      const panel = $('[data-panel]');
-      const logout = $<HTMLButtonElement>('[data-logout]');
-      const loginMsg = $('[data-login-msg]');
-      const fmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-      const day = (s: string) => fmt.format(new Date(`${s}T00:00`));
-      const today = new Date().toISOString().slice(0, 10);
-
+      // ── Utilidades ─────────────────────────────────────────────────────────
+      const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
       /** Crea un elemento con texto (nunca innerHTML con datos de la base de datos). */
-      function el(tag: string, text = '', cls = '') {
+      function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') {
         const e = document.createElement(tag);
         if (text) e.textContent = text;
         if (cls) e.className = cls;
         return e;
       }
+      function btn(text: string, cls = 'gs__btn', onClick?: () => void) {
+        const b = el('button', text, cls);
+        b.type = 'button';
+        if (onClick) b.addEventListener('click', onClick);
+        return b;
+      }
+      const iso = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const parse = (s: string) => new Date(`${s}T00:00`);
+      const fmtDay = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+      const fmtMonth = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+      const day = (s: string) => fmtDay.format(parse(s));
+      const nights = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5);
+      const todayIso = iso(new Date());
+      const spaces = JSON.parse(document.body.dataset.spaces!) as Record<string, string>;
+
+      // ── Entrar / salir ─────────────────────────────────────────────────────
+      const login = $<HTMLFormElement>('[data-login]');
+      const loginMsg = $('[data-login-msg]');
+      const panels = document.querySelectorAll<HTMLElement>('[data-panel]');
 
       async function show() {
         const { data } = await sb.auth.getSession();
         if (!data.session) {
           login.hidden = false;
-          panel.hidden = logout.hidden = true;
+          panels.forEach((p) => (p.hidden = true));
           return;
         }
         const { data: admin } = await sb.rpc('is_admin');
         if (!admin) {
           await sb.auth.signOut();
+          localStorage.removeItem(REMEMBER);
           login.hidden = false;
           loginMsg.textContent = 'Esta cuenta no tiene acceso a la gestión.';
           return;
         }
         login.hidden = true;
-        panel.hidden = logout.hidden = false;
-        loadBlocked();
-        loadBookings();
-        loadReviews();
+        panels.forEach((p) => (p.hidden = false));
+        await Promise.all([loadCalendar(), loadReviews()]);
+        renderBookings();
+        loadPhotos();
       }
 
       login.addEventListener('submit', async (e) => {
@@ -145,217 +184,553 @@ import { url } from '../data/site';
         loginMsg.textContent = 'Entrando…';
         if (f.get('remember')) localStorage.setItem(REMEMBER, '1');
         else localStorage.removeItem(REMEMBER);
-        const { error } = await sb.auth.signInWithPassword({
-          email: String(f.get('email')),
-          password: String(f.get('password')),
-        });
-        loginMsg.textContent = error ? 'Correo o contraseña incorrectos.' : '';
+        const { error } = await sb.auth.signInWithPassword({ email: String(f.get('email')), password: String(f.get('password')) });
         login.reset();
-        if (error) return localStorage.removeItem(REMEMBER);
-        // Dispositivo de confianza: se cierran las sesiones abiertas en cualquier otro sitio.
+        if (error) {
+          localStorage.removeItem(REMEMBER);
+          loginMsg.textContent = 'Correo o contraseña incorrectos.';
+          return;
+        }
+        loginMsg.textContent = '';
         if (localStorage.getItem(REMEMBER)) await sb.auth.signOut({ scope: 'others' });
         show();
       });
 
-      logout.addEventListener('click', async () => {
+      $('[data-logout]').addEventListener('click', async () => {
         await sb.auth.signOut();
         localStorage.removeItem(REMEMBER);
         location.reload();
       });
 
-      // Pestañas
-      document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
-        b.addEventListener('click', () => {
-          document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-          document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
-        })
-      );
+      // ── 1. Calendario visual ───────────────────────────────────────────────
+      interface Block { id: number; start_date: string; end_date: string; note: string | null }
+      interface Booking {
+        id: string; check_in: string; check_out: string; guests_count: number; status: string;
+        contact_email: string; contact_phone: string | null; total_cents: number | null; invoice_path: string | null; notes: string | null;
+      }
+      let blocks: Block[] = [];
+      let bookings: Booking[] = [];
+      let view = new Date();
+      view = new Date(view.getFullYear(), view.getMonth(), 1);
+      let selStart: string | null = null;
+      let selEnd: string | null = null;
+      const calBox = $('[data-cal]');
+      const calAction = $('[data-cal-action]');
 
-      // ── Calendario ────────────────────────────────────────────────────────
-      const blockForm = $<HTMLFormElement>('[data-block]');
-      const blockMsg = $('[data-block-msg]');
-      blockForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const f = new FormData(blockForm);
-        const start = String(f.get('start'));
-        const end = String(f.get('end'));
-        if (end <= start) return (blockMsg.textContent = 'El día de salida tiene que ser posterior.');
-        const { error } = await sb.from('blocked_dates').insert({ start_date: start, end_date: end, note: String(f.get('note') || '') || null });
-        blockMsg.textContent = error ? 'No se ha podido guardar.' : 'Fechas bloqueadas. Ya salen tachadas en la web.';
-        if (!error) {
-          blockForm.reset();
-          loadBlocked();
+      async function loadCalendar() {
+        const [b, k] = await Promise.all([
+          sb.from('blocked_dates').select('id,start_date,end_date,note').order('start_date'),
+          sb.from('bookings').select('id,check_in,check_out,guests_count,status,contact_email,contact_phone,total_cents,invoice_path,notes').order('check_in'),
+        ]);
+        blocks = (b.data ?? []) as Block[];
+        bookings = (k.data ?? []) as Booking[];
+        renderCalendar();
+      }
+      const blockOf = (d: string) => blocks.find((b) => d >= b.start_date && d < b.end_date);
+      const bookingOf = (d: string) => bookings.find((b) => b.status !== 'cancelada' && d >= b.check_in && d < b.check_out);
+
+      function renderMonth(base: Date) {
+        const wrap = el('div', '', 'cl__month');
+        const m = fmtMonth.format(base);
+        wrap.append(el('p', m.charAt(0).toUpperCase() + m.slice(1), 'cl__name'));
+        const grid = el('div', '', 'cl__grid');
+        ['L', 'M', 'X', 'J', 'V', 'S', 'D'].forEach((w) => grid.append(el('span', w, 'cl__wd')));
+        const offset = (base.getDay() + 6) % 7;
+        for (let i = 0; i < offset; i++) grid.append(el('span'));
+        const last = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+        for (let n = 1; n <= last; n++) {
+          const d = iso(new Date(base.getFullYear(), base.getMonth(), n));
+          const b = btn(String(n), 'cl__day');
+          const bk = bookingOf(d);
+          const bl = blockOf(d);
+          if (d < todayIso) b.classList.add('is-past');
+          if (bk) b.classList.add('is-book');
+          else if (bl) b.classList.add('is-block');
+          if (selStart && (d === selStart || (selEnd && d >= selStart && d < selEnd))) b.classList.add('is-sel');
+          if (selEnd && d === selEnd) b.classList.add('is-sel-end');
+          b.addEventListener('click', () => pickDay(d));
+          grid.append(b);
         }
+        wrap.append(grid);
+        return wrap;
+      }
+
+      function renderCalendar() {
+        const second = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+        calBox.replaceChildren(renderMonth(view), renderMonth(second));
+        renderAction();
+      }
+
+      function pickDay(d: string) {
+        const bk = bookingOf(d);
+        if (bk && !selStart) {
+          showBookingFromCal(bk);
+          return;
+        }
+        const bl = blockOf(d);
+        if (bl && !selStart) {
+          calAction.hidden = false;
+          calAction.replaceChildren(
+            el('p', `Bloqueado del ${day(bl.start_date)} al ${day(bl.end_date)}${bl.note ? ` · ${bl.note}` : ''}`),
+            btn('Desbloquear', 'gs__btn gs__btn--solid', async () => {
+              await sb.from('blocked_dates').delete().eq('id', bl.id);
+              calAction.hidden = true;
+              loadCalendar();
+            }),
+            btn('Cancelar', 'gs__btn', () => (calAction.hidden = true)),
+          );
+          return;
+        }
+        if (selStart && !selEnd && d > selStart) {
+          const start = selStart;
+          const clash = Array.from({ length: nights(start, d) }, (_, i) => {
+            const x = parse(start);
+            x.setDate(x.getDate() + i);
+            return iso(x);
+          }).some((x) => !!bookingOf(x));
+          if (clash) {
+            selStart = null;
+            renderCalendar();
+            calAction.hidden = false;
+            calAction.replaceChildren(el('p', 'Hay noches reservadas en ese intervalo.'));
+            return;
+          }
+          selEnd = d;
+        } else {
+          selStart = d;
+          selEnd = null;
+        }
+        renderCalendar();
+      }
+
+      function renderAction() {
+        if (!selStart) return;
+        calAction.hidden = false;
+        if (!selEnd) {
+          calAction.replaceChildren(el('p', `Desde el ${day(selStart)}. Ahora pulsa el día de salida.`), btn('Cancelar', 'gs__btn', clearSel));
+          return;
+        }
+        const note = el('input');
+        note.type = 'text';
+        note.placeholder = 'Nota privada (opcional)';
+        note.maxLength = 120;
+        const start = selStart;
+        const end = selEnd;
+        calAction.replaceChildren(
+          el('p', `Del ${day(start)} al ${day(end)} · ${nights(start, end)} noches`),
+          note,
+          btn('Bloquear', 'gs__btn gs__btn--solid', async () => {
+            const { error } = await sb.from('blocked_dates').insert({ start_date: start, end_date: end, note: note.value.trim() || null });
+            clearSel();
+            if (error) {
+              calAction.hidden = false;
+              calAction.replaceChildren(el('p', 'No se ha podido guardar.'));
+            }
+            loadCalendar();
+          }),
+          btn('Cancelar', 'gs__btn', clearSel),
+        );
+      }
+      function clearSel() {
+        selStart = selEnd = null;
+        calAction.hidden = true;
+        renderCalendar();
+      }
+      $('[data-cal-prev]').addEventListener('click', () => {
+        view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+        renderCalendar();
+      });
+      $('[data-cal-next]').addEventListener('click', () => {
+        view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+        renderCalendar();
       });
 
-      async function loadBlocked() {
-        const ul = $('[data-blocked]');
-        const { data, error } = await sb.from('blocked_dates').select('id,start_date,end_date,note').gte('end_date', today).order('start_date');
-        ul.replaceChildren();
-        if (error) return ul.append(el('li', 'No se han podido cargar.'));
-        if (!data.length) return ul.append(el('li', 'No hay fechas bloqueadas.'));
-        for (const b of data) {
-          const li = el('li');
-          li.append(el('span', `${day(b.start_date)} → ${day(b.end_date)}${b.note ? ` · ${b.note}` : ''}`));
-          const del = el('button', 'Desbloquear', 'gs__link') as HTMLButtonElement;
-          del.type = 'button';
-          del.addEventListener('click', async () => {
-            if (!confirm('¿Desbloquear estas fechas?')) return;
-            await sb.from('blocked_dates').delete().eq('id', b.id);
-            loadBlocked();
-          });
-          li.append(del);
-          ul.append(li);
+      // ── 2. Reservas ────────────────────────────────────────────────────────
+      let bkTab: 'next' | 'past' = 'next';
+      const setTab = (t: 'next' | 'past') => {
+        bkTab = t;
+        document.querySelectorAll<HTMLElement>('[data-bk-tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.bkTab === t)));
+        renderBookings();
+      };
+      document.querySelectorAll<HTMLButtonElement>('[data-bk-tab]').forEach((b) =>
+        b.addEventListener('click', () => setTab(b.dataset.bkTab as 'next' | 'past')),
+      );
+
+      function showBookingFromCal(bk: Booking) {
+        setTab(bk.check_out >= todayIso ? 'next' : 'past');
+        const card = document.querySelector<HTMLDetailsElement>(`[data-bk="${bk.id}"]`);
+        if (card) {
+          card.open = true;
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
 
-      // ── Reservas ──────────────────────────────────────────────────────────
-      async function loadBookings() {
-        const ul = $('[data-bookings]');
-        const { data, error } = await sb
-          .from('bookings')
-          .select('id,check_in,check_out,guests_count,status,contact_email,contact_phone,total_cents')
-          .gte('check_out', today)
-          .order('check_in');
-        ul.replaceChildren();
-        if (error) return ul.append(el('li', 'No se han podido cargar.'));
-        if (!data.length) return ul.append(el('li', 'Todavía no hay reservas.'));
-        for (const r of data) {
-          const li = el('li');
-          li.append(
-            el('span', `${day(r.check_in)} → ${day(r.check_out)} · ${r.guests_count} huéspedes · ${r.status}`),
-            el('span', [r.contact_email, r.contact_phone, r.total_cents != null ? `${(r.total_cents / 100).toFixed(2)} €` : ''].filter(Boolean).join(' · '), 'gs__sub')
+      const GUEST_FIELDS: [string, string][] = [
+        ['nombre', 'Nombre'], ['apellido1', 'Primer apellido'], ['apellido2', 'Segundo apellido'], ['sexo', 'Sexo'],
+        ['nacimiento', 'Nacimiento'], ['nacionalidad', 'Nacionalidad'], ['tipo_doc', 'Documento'], ['num_doc', 'Número'],
+        ['soporte', 'Nº de soporte'], ['parentesco', 'Parentesco'], ['email', 'Correo'], ['movil', 'Móvil'],
+        ['direccion', 'Dirección'], ['cp', 'C. P.'], ['localidad', 'Localidad'], ['pais', 'País'],
+      ];
+
+      function renderBookings() {
+        const box = $('[data-bookings]');
+        const list = bookings
+          .filter((b) => (bkTab === 'next' ? b.check_out >= todayIso : b.check_out < todayIso))
+          .sort((a, b) => (bkTab === 'next' ? a.check_in.localeCompare(b.check_in) : b.check_in.localeCompare(a.check_in)));
+        box.replaceChildren();
+        if (!list.length) {
+          box.append(el('p', bkTab === 'next' ? 'No hay reservas próximas.' : 'Todavía no hay reservas anteriores.', 'gs__empty'));
+          return;
+        }
+        for (const b of list) box.append(bookingCard(b));
+      }
+
+      function bookingCard(b: Booking) {
+        const card = el('details', '', 'gs__card');
+        card.dataset.bk = b.id;
+        const sum = el('summary', '', 'bk__sum');
+        sum.append(
+          el('span', `${day(b.check_in)} → ${day(b.check_out)}`, 'bk__dates'),
+          el('span', `${nights(b.check_in, b.check_out)} noches · ${b.guests_count} huéspedes · ${b.status}`, 'bk__meta'),
+        );
+        const body = el('div', '', 'bk__body');
+        card.append(sum, body);
+        card.addEventListener('toggle', () => {
+          if (card.open && !body.childElementCount) fillBooking(b, body);
+        });
+        return card;
+      }
+
+      async function fillBooking(b: Booking, body: HTMLElement) {
+        body.replaceChildren(el('p', 'Cargando…', 'gs__note'));
+        const [g, r] = await Promise.all([
+          sb.from('booking_guests').select('position,data').eq('booking_id', b.id).order('position'),
+          sb.from('reviews').select('id,rating,body,author_name,published,reply,created_at,stay_month').eq('booking_id', b.id).maybeSingle(),
+        ]);
+        body.replaceChildren();
+
+        // Contacto y pago
+        const info = el('dl', '', 'bk__dl');
+        const add = (k: string, v: string | null | undefined) => {
+          if (v) info.append(el('dt', k), el('dd', v));
+        };
+        add('Correo', b.contact_email);
+        add('Teléfono', b.contact_phone);
+        add('Total', b.total_cents != null ? `${(b.total_cents / 100).toFixed(2).replace('.', ',')} €` : null);
+        add('Notas', b.notes);
+        body.append(el('h3', 'Reserva', 'gs__h3'), info);
+
+        // Huéspedes (registro de viajeros)
+        body.append(el('h3', 'Huéspedes', 'gs__h3'));
+        const guests = (g.data ?? []) as { position: number; data: Record<string, string> }[];
+        if (!guests.length) body.append(el('p', 'Sin datos de huéspedes.', 'gs__note'));
+        for (const h of guests) {
+          const dl = el('dl', '', 'bk__dl');
+          dl.append(el('dt', h.position === 1 ? 'Titular' : `Huésped ${h.position}`), el('dd', ''));
+          for (const [k, label] of GUEST_FIELDS) if (h.data?.[k]) dl.append(el('dt', label), el('dd', String(h.data[k])));
+          body.append(dl);
+        }
+
+        // Factura
+        body.append(el('h3', 'Factura', 'gs__h3'));
+        const inv = el('div', '', 'bk__row');
+        const msg = el('p', '', 'gs__msg');
+        if (b.invoice_path) {
+          const path = b.invoice_path;
+          inv.append(
+            btn('Ver factura', 'gs__btn gs__btn--solid', async () => {
+              const { data } = await sb.storage.from('facturas').createSignedUrl(path, 120);
+              if (data) window.open(data.signedUrl, '_blank', 'noopener');
+            }),
           );
-          ul.append(li);
+        }
+        const file = el('input');
+        file.type = 'file';
+        file.accept = 'application/pdf,image/jpeg,image/png';
+        file.hidden = true;
+        const up = el('label', '', 'gs__file');
+        up.append(el('span', b.invoice_path ? 'Sustituir factura' : 'Subir factura', 'gs__btn'), file);
+        file.addEventListener('change', async () => {
+          const f = file.files?.[0];
+          if (!f) return;
+          msg.textContent = 'Subiendo…';
+          const ext = f.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+          const path = `${b.id}/factura-${Date.now()}.${ext}`;
+          const { error } = await sb.storage.from('facturas').upload(path, f, { contentType: f.type });
+          if (error) {
+            msg.textContent = 'No se ha podido subir.';
+            return;
+          }
+          if (b.invoice_path) await sb.storage.from('facturas').remove([b.invoice_path]);
+          await sb.from('bookings').update({ invoice_path: path }).eq('id', b.id);
+          b.invoice_path = path;
+          fillBooking(b, body);
+        });
+        inv.append(up);
+        body.append(inv, msg);
+
+        // Valoración
+        body.append(el('h3', 'Valoración', 'gs__h3'));
+        if (r.data) body.append(reviewEditor(r.data as Review));
+        else body.append(el('p', b.check_out > todayIso ? 'Podrá valorar al terminar la estancia.' : 'Sin valoración.', 'gs__note'));
+      }
+
+      // ── 3. Valoraciones ────────────────────────────────────────────────────
+      interface Review {
+        id: number; rating: number; body: string; author_name: string; published: boolean;
+        reply: string | null; created_at: string; stay_month: string | null;
+      }
+      async function loadReviews() {
+        const box = $('[data-reviews]');
+        const { data, error } = await sb
+          .from('reviews')
+          .select('id,rating,body,author_name,published,reply,created_at,stay_month')
+          .order('created_at', { ascending: false });
+        box.replaceChildren();
+        if (error) return box.append(el('p', 'No se han podido cargar.', 'gs__empty'));
+        if (!data.length) return box.append(el('p', 'Todavía no hay valoraciones.', 'gs__empty'));
+        for (const r of data as Review[]) {
+          const card = el('article', '', 'gs__card gs__card--open');
+          card.append(reviewEditor(r));
+          box.append(card);
         }
       }
 
-      // ── Valoraciones ──────────────────────────────────────────────────────
-      async function loadReviews() {
-        const ul = $('[data-reviews]');
-        const { data, error } = await sb.from('reviews').select('id,rating,body,author_name,published,reply,created_at').order('created_at', { ascending: false });
-        ul.replaceChildren();
-        if (error) return ul.append(el('li', 'No se han podido cargar.'));
-        if (!data.length) return ul.append(el('li', 'Todavía no hay valoraciones.'));
-        for (const r of data) {
-          const li = el('li', '', 'gs__rv');
-          li.append(el('span', `${'★'.repeat(r.rating)} · ${r.author_name}`), el('p', r.body));
-          const reply = el('textarea') as HTMLTextAreaElement;
-          reply.value = r.reply ?? '';
-          reply.placeholder = 'Tu respuesta (opcional)';
-          reply.maxLength = 2000;
-          const pub = el('label', '', 'gs__check');
-          const cb = el('input') as HTMLInputElement;
-          cb.type = 'checkbox';
-          cb.checked = r.published;
-          pub.append(cb, el('span', 'Publicada en la web'));
-          const save = el('button', 'Guardar', 'btn') as HTMLButtonElement;
-          save.type = 'button';
-          save.addEventListener('click', async () => {
-            const text = reply.value.trim();
-            const { error } = await sb
-              .from('reviews')
-              .update({ published: cb.checked, reply: text || null, replied_at: text ? new Date().toISOString() : null })
-              .eq('id', r.id);
-            save.textContent = error ? 'Error' : 'Guardado';
-            setTimeout(() => (save.textContent = 'Guardar'), 1500);
-          });
-          li.append(reply, pub, save);
-          ul.append(li);
-        }
+      function reviewEditor(r: Review) {
+        const wrap = el('div', '', 'rv');
+        const m = fmtMonth.format(new Date(r.stay_month ?? r.created_at));
+        wrap.append(
+          el('p', '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating), 'rv__stars'),
+          el('p', r.body, 'rv__text'),
+          el('p', `${r.author_name} · ${m}`, 'gs__note'),
+        );
+        const reply = el('textarea');
+        reply.value = r.reply ?? '';
+        reply.placeholder = 'Escribe tu respuesta (sale en la portada debajo de la valoración)';
+        reply.maxLength = 2000;
+        reply.rows = 3;
+        const pub = el('label', '', 'gs__check');
+        const cb = el('input');
+        cb.type = 'checkbox';
+        cb.checked = r.published;
+        pub.append(cb, el('span', 'Publicada en la web'));
+        const save = btn('Guardar', 'gs__btn gs__btn--solid', async () => {
+          const text = reply.value.trim();
+          const { error } = await sb
+            .from('reviews')
+            .update({ published: cb.checked, reply: text || null, replied_at: text ? new Date().toISOString() : null })
+            .eq('id', r.id);
+          save.textContent = error ? 'Error al guardar' : 'Guardado';
+          setTimeout(() => (save.textContent = 'Guardar'), 1600);
+        });
+        const row = el('div', '', 'bk__row');
+        row.append(pub, save);
+        wrap.append(reply, row);
+        return wrap;
       }
+
+      // ── 4. Fotos ───────────────────────────────────────────────────────────
+      interface PhotoRow { id: number; storage_path: string; space: string; alt: string; sort: number; visible: boolean; is_hero: boolean }
+      let thumbs: Record<string, string> = {};
+      const spaceSelect = $<HTMLSelectElement>('[data-space-select]');
+      for (const [k, v] of Object.entries(spaces)) spaceSelect.append(new Option(v, k));
+
+      const photoUrl = (p: PhotoRow) =>
+        p.storage_path.startsWith('repo/')
+          ? (thumbs[p.storage_path.slice(5)] ?? '')
+          : sb.storage.from('fotos').getPublicUrl(p.storage_path).data.publicUrl;
+
+      /** Reescala y vuelve a codificar la imagen: así se eliminan los datos EXIF/GPS. */
+      async function cleanImage(f: File) {
+        const bmp = await createImageBitmap(f);
+        const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+        const w = Math.round(bmp.width * scale);
+        const h = Math.round(bmp.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
+        const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('imagen'))), 'image/jpeg', 0.88));
+        return { blob, width: w, height: h };
+      }
+      async function uploadPhoto(f: File) {
+        const { blob, width, height } = await cleanImage(f);
+        const path = `${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+        if (error) throw error;
+        return { path, width, height };
+      }
+
+      async function loadPhotos() {
+        if (!Object.keys(thumbs).length) {
+          try {
+            thumbs = await (await fetch(document.body.dataset.thumbs!)).json();
+          } catch {
+            thumbs = {};
+          }
+        }
+        const box = $('[data-photos]');
+        const { data } = await sb.from('photos').select('id,storage_path,space,alt,sort,visible,is_hero').order('sort').order('id');
+        const rows = (data ?? []) as PhotoRow[];
+        box.replaceChildren();
+        rows.forEach((p, i) => box.append(photoCard(p, rows, i)));
+      }
+
+      function photoCard(p: PhotoRow, rows: PhotoRow[], i: number) {
+        const card = el('figure', '', 'ph');
+        if (!p.visible) card.classList.add('is-hidden');
+        const img = el('img');
+        img.src = photoUrl(p);
+        img.alt = p.alt;
+        img.loading = 'lazy';
+        const media = el('div', '', 'ph__media');
+        media.append(img);
+        if (p.is_hero) media.append(el('span', 'Portada', 'ph__badge'));
+        if (!p.visible) media.append(el('span', 'Oculta', 'ph__badge ph__badge--off'));
+        card.append(media);
+
+        const cap = el('figcaption', '', 'ph__cap');
+        const sel = el('select');
+        for (const [k, v] of Object.entries(spaces)) sel.append(new Option(v, k, false, k === p.space));
+        sel.addEventListener('change', () => update(p.id, { space: sel.value }));
+        const alt = el('input');
+        alt.type = 'text';
+        alt.value = p.alt;
+        alt.maxLength = 160;
+        alt.placeholder = 'Descripción de la foto';
+        alt.addEventListener('change', () => update(p.id, { alt: alt.value.trim() || p.alt }));
+        cap.append(sel, alt);
+
+        const acts = el('div', '', 'ph__acts');
+        const move = async (dir: -1 | 1) => {
+          const other = rows[i + dir];
+          if (!other) return;
+          const a = other.sort === p.sort ? p.sort + dir : other.sort;
+          await Promise.all([update(p.id, { sort: a }, false), update(other.id, { sort: p.sort }, false)]);
+          loadPhotos();
+        };
+        const left = btn('←', 'ph__icon', () => move(-1));
+        left.setAttribute('aria-label', 'Mover antes');
+        const right = btn('→', 'ph__icon', () => move(1));
+        right.setAttribute('aria-label', 'Mover después');
+        acts.append(left, right);
+        if (!p.is_hero)
+          acts.append(
+            btn('Poner en portada', 'ph__link', async () => {
+              await sb.rpc('set_portada', { photo_id: p.id });
+              loadPhotos();
+            }),
+          );
+        const file = el('input');
+        file.type = 'file';
+        file.accept = 'image/jpeg,image/png,image/webp,image/avif';
+        file.hidden = true;
+        const rep = el('label', '', 'ph__link');
+        const repText = el('span', 'Sustituir');
+        rep.append(repText, file);
+        file.addEventListener('change', async () => {
+          const f = file.files?.[0];
+          if (!f) return;
+          repText.textContent = 'Subiendo…';
+          try {
+            const up = await uploadPhoto(f);
+            await update(p.id, { storage_path: up.path, width: up.width, height: up.height }, false);
+            if (!p.storage_path.startsWith('repo/')) await sb.storage.from('fotos').remove([p.storage_path]);
+          } catch {
+            alert('No se ha podido subir la foto.');
+          }
+          loadPhotos();
+        });
+        acts.append(rep);
+        if (!p.is_hero) acts.append(btn(p.visible ? 'Ocultar' : 'Mostrar', 'ph__link', () => update(p.id, { visible: !p.visible })));
+        if (!p.is_hero && !p.storage_path.startsWith('repo/'))
+          acts.append(
+            btn('Borrar', 'ph__link', async () => {
+              if (!confirm('¿Borrar esta foto? No se puede deshacer.')) return;
+              await sb.from('photos').delete().eq('id', p.id);
+              await sb.storage.from('fotos').remove([p.storage_path]);
+              loadPhotos();
+            }),
+          );
+        cap.append(acts);
+        card.append(cap);
+        return card;
+      }
+
+      async function update(id: number, patch: Partial<PhotoRow> & { width?: number; height?: number }, reload = true) {
+        await sb.from('photos').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
+        if (reload) loadPhotos();
+      }
+
+      const addMsg = $('[data-ph-msg]');
+      $<HTMLFormElement>('[data-ph-add]').querySelector<HTMLInputElement>('input[type="file"]')!.addEventListener('change', async (e) => {
+        const input = e.target as HTMLInputElement;
+        const files = [...(input.files ?? [])];
+        if (!files.length) return;
+        const { data } = await sb.from('photos').select('sort').order('sort', { ascending: false }).limit(1);
+        let sort = ((data?.[0] as { sort: number } | undefined)?.sort ?? 0) + 10;
+        let ok = 0;
+        for (const f of files) {
+          addMsg.textContent = `Subiendo ${ok + 1} de ${files.length}…`;
+          try {
+            const up = await uploadPhoto(f);
+            const { error } = await sb.from('photos').insert({
+              storage_path: up.path, width: up.width, height: up.height, space: spaceSelect.value,
+              alt: `${spaces[spaceSelect.value]} de Casita Matamala`, sort,
+            });
+            if (error) throw error;
+            sort += 10;
+            ok++;
+          } catch {
+            /* sigue con las demás */
+          }
+        }
+        addMsg.textContent = ok === files.length ? `${ok} ${ok === 1 ? 'foto añadida' : 'fotos añadidas'}.` : `Se han añadido ${ok} de ${files.length}.`;
+        input.value = '';
+        loadPhotos();
+      });
 
       show();
     </script>
 
-    <style>
+    <style is:global>
+      /* Fondo blanco y letras marrones, como una landing (decisión de Bea) */
       .gs {
+        --gs-ink: var(--paper);
+        --gs-soft: #f4efec;
         min-height: 100svh;
-        background: var(--paper);
-        color: var(--ink);
-        padding: clamp(1rem, 3vw, 2.5rem);
+        margin: 0;
+        background: #fff;
+        color: var(--gs-ink);
+        padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) 5rem;
       }
-      .gs__sheet {
-        max-width: 56rem;
-        margin: 0 auto;
-      }
-      /* Todo centrado en la página (decisión de Bea) */
-      .gs {
-        display: grid;
-        align-content: center;
-      }
-      .gs__sheet {
-        width: 100%;
-        text-align: center;
+      .gs [hidden] {
+        display: none !important;
       }
       .gs__top {
         display: grid;
         justify-items: center;
-        gap: 1rem;
-        margin-bottom: 2.5rem;
+        gap: 1.25rem;
+        text-align: center;
+        margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
       }
       .gs__title,
-      .gs__h {
+      .gs__h,
+      .gs__h3 {
         margin: 0;
         font-size: var(--fs-label);
         font-weight: 400;
         text-transform: uppercase;
         letter-spacing: 0.08em;
       }
-      .gs__h {
-        margin: 2.5rem 0 1rem;
-      }
-      .gs label {
-        display: grid;
-        gap: 0.4rem;
-        font-size: var(--fs-small);
-      }
-      .gs input[type='email'],
-      .gs input[type='password'],
-      .gs input[type='date'],
-      .gs input[type='text'],
-      .gs textarea {
-        min-height: 2.75rem;
-        padding: 0.4rem 0.6rem;
-        border: 1px solid currentColor;
-        border-radius: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        font-size: var(--fs-body);
-        color-scheme: dark;
-      }
-      .gs textarea {
-        width: 100%;
-        min-height: 5rem;
-        resize: vertical;
-      }
-      .gs__login {
-        display: grid;
-        gap: 1.25rem;
-        max-width: 22rem;
-        margin: 0 auto;
-        text-align: left;
-      }
-      .gs__row {
+      .gs__nav {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 1rem;
-        align-items: end;
-        text-align: left;
+        gap: 0.75rem 1.75rem;
       }
-      .gs__grow {
-        flex: 1 1 12rem;
-      }
-      .gs__tabs {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 1.5rem;
-      }
-      .gs__tabs button,
-      .gs__link {
+      .gs__nav a,
+      .gs__nav button {
         padding: 0;
         border: 0;
         background: none;
@@ -364,54 +739,396 @@ import { url } from '../data/site';
         font-size: var(--fs-label);
         text-transform: uppercase;
         letter-spacing: 0.08em;
+        text-decoration: none;
         cursor: pointer;
+      }
+      .gs__nav a:hover,
+      .gs__nav button:hover {
+        text-decoration: underline;
         text-underline-offset: 0.35em;
       }
-      .gs__tabs button[aria-selected='true'],
-      .gs__link:hover {
-        text-decoration: underline;
+      main[data-panel] {
+        max-width: 64rem;
+        margin: 0 auto;
       }
-      .gs__list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 0.75rem;
-        text-align: left;
+      .gs__sec {
+        padding: clamp(2.5rem, 5vw, 4rem) 0;
+        text-align: center;
+        scroll-margin-top: 1rem;
       }
-      .gs__list li {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 0.5rem 1rem;
-        padding: 0.9rem 1rem;
-        border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      .gs__h {
+        margin-bottom: 0.75rem;
       }
-      .gs__rv {
-        display: grid !important;
+      .gs__h3 {
+        margin: 1.5rem 0 0.6rem;
       }
-      .gs__rv p {
-        margin: 0;
-      }
-      .gs__sub {
-        flex-basis: 100%;
-        font-size: var(--fs-small);
-      }
-      .gs__check {
-        display: flex !important;
-        gap: 0.5rem;
-        align-items: center;
-      }
+      .gs__note,
       .gs__msg,
-      .gs__note {
-        margin: 0.75rem 0 0;
+      .gs__empty {
+        margin: 0 auto 1.5rem;
+        max-width: 40rem;
         font-size: var(--fs-small);
       }
       .gs__msg:empty {
         display: none;
       }
-      .gs [hidden] {
-        display: none !important;
+      .gs__empty {
+        margin-top: 1.5rem;
+        text-align: center;
+      }
+
+      /* Campos */
+      .gs label {
+        display: grid;
+        gap: 0.4rem;
+        font-size: var(--fs-small);
+        text-align: left;
+      }
+      .gs input[type='email'],
+      .gs input[type='password'],
+      .gs input[type='text'],
+      .gs select,
+      .gs textarea {
+        min-height: 2.75rem;
+        padding: 0.45rem 0.7rem;
+        border: 1px solid var(--gs-ink);
+        border-radius: 0;
+        background: #fff;
+        color: var(--gs-ink);
+        font: inherit;
+        font-size: var(--fs-body);
+      }
+      .gs textarea {
+        width: 100%;
+        resize: vertical;
+      }
+      .gs__check {
+        display: flex !important;
+        gap: 0.55rem;
+        align-items: flex-start;
+        cursor: pointer;
+      }
+      .gs__check input {
+        margin-top: 0.2em;
+        accent-color: var(--gs-ink);
+      }
+      .gs__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        border: 1px solid var(--gs-ink);
+        border-radius: 0;
+        background: #fff;
+        color: var(--gs-ink);
+        font: inherit;
+        font-size: var(--fs-label);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+      }
+      .gs__btn--solid,
+      .gs__btn:hover {
+        background: var(--gs-ink);
+        color: #fff;
+      }
+      .gs__file {
+        display: inline-block !important;
+        cursor: pointer;
+      }
+      .gs__file > .gs__btn {
+        pointer-events: none;
+      }
+
+      /* Inicio de sesión */
+      .gs__login {
+        display: grid;
+        gap: 1.25rem;
+        max-width: 22rem;
+        margin: 0 auto;
+      }
+
+      /* Calendario visual */
+      .cl {
+        max-width: 46rem;
+        margin: 0 auto;
+      }
+      .cl__bar {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+      }
+      .gs__arrow {
+        border: 0;
+        background: none;
+        color: inherit;
+        font-size: 1.4rem;
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+      }
+      .cl__months {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(1.5rem, 4vw, 3rem);
+      }
+      .cl__name {
+        margin: 0 0 0.75rem;
+      }
+      .cl__grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+      }
+      .cl__wd {
+        font-size: var(--fs-small);
+        padding-bottom: 0.3rem;
+      }
+      .cl__day {
+        aspect-ratio: 1;
+        border: 0;
+        background: var(--gs-soft);
+        color: var(--gs-ink);
+        font: inherit;
+        font-size: var(--fs-small);
+        cursor: pointer;
+      }
+      .cl__day:hover {
+        outline: 1px solid var(--gs-ink);
+      }
+      .cl__day.is-past {
+        opacity: 0.4;
+      }
+      .cl__day.is-block,
+      .cl__sw--block {
+        background: var(--gs-ink);
+        color: #fff;
+      }
+      .cl__day.is-book,
+      .cl__sw--book {
+        background: var(--sky);
+        color: var(--gs-ink);
+      }
+      .cl__day.is-sel,
+      .cl__day.is-sel-end {
+        background: var(--berry);
+        color: #fff;
+      }
+      .cl__legend {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+        list-style: none;
+        margin: 1.25rem 0 0;
+        padding: 0;
+        font-size: var(--fs-small);
+      }
+      .cl__legend li {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .cl__sw {
+        width: 0.9rem;
+        height: 0.9rem;
+        display: inline-block;
+      }
+      .cl__sw--free {
+        background: var(--gs-soft);
+      }
+      .cl__action {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        margin-top: 1.5rem;
+        padding: 1rem;
+        border: 1px solid var(--gs-ink);
+      }
+      .cl__action p {
+        margin: 0;
+        flex-basis: 100%;
+      }
+
+      /* Tarjetas (reservas y valoraciones) */
+      .gs__seg {
+        display: inline-flex;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--gs-ink);
+      }
+      .gs__seg button {
+        min-height: 2.5rem;
+        padding: 0 1.25rem;
+        border: 0;
+        background: #fff;
+        color: var(--gs-ink);
+        font: inherit;
+        font-size: var(--fs-label);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+      }
+      .gs__seg button[aria-selected='true'] {
+        background: var(--gs-ink);
+        color: #fff;
+      }
+      .gs__cards {
+        display: grid;
+        gap: 1rem;
+        text-align: left;
+      }
+      .gs__card {
+        border: 1px solid var(--gs-ink);
+      }
+      .gs__card--open {
+        padding: 1.25rem;
+      }
+      .bk__sum {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 1.5rem;
+        padding: 1rem 1.25rem;
+        cursor: pointer;
+        list-style: none;
+      }
+      .bk__sum::-webkit-details-marker {
+        display: none;
+      }
+      .bk__sum::after {
+        content: '+';
+        margin-left: auto;
+      }
+      details[open] > .bk__sum::after {
+        content: '–';
+      }
+      .bk__body {
+        padding: 0 1.25rem 1.25rem;
+      }
+      .bk__dl {
+        display: grid;
+        grid-template-columns: minmax(8rem, max-content) 1fr;
+        gap: 0.3rem 1.25rem;
+        margin: 0 0 1rem;
+        font-size: var(--fs-small);
+      }
+      .bk__dl dd {
+        margin: 0;
+      }
+      .bk__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        margin-top: 0.75rem;
+      }
+      .rv__stars {
+        margin: 0 0 0.5rem;
+        letter-spacing: 0.1em;
+      }
+      .rv__text {
+        margin: 0 0 0.5rem;
+      }
+      .rv .gs__note {
+        margin: 0 0 0.75rem;
+        text-align: left;
+      }
+
+      /* Fotos */
+      .ph__add {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: end;
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+      .ph__add .gs__msg {
+        flex-basis: 100%;
+        margin: 0;
+      }
+      .ph__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+        gap: 1.75rem 1.5rem;
+        text-align: left;
+      }
+      .ph {
+        margin: 0;
+      }
+      .ph.is-hidden img {
+        opacity: 0.35;
+      }
+      .ph__media {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        background: var(--gs-soft);
+        overflow: hidden;
+      }
+      .ph__media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ph__badge {
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        padding: 0.2rem 0.55rem;
+        background: var(--sky);
+        color: var(--gs-ink);
+        font-size: calc(0.62rem + 2px);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .ph__badge--off {
+        left: auto;
+        right: 0.5rem;
+        background: #fff;
+      }
+      .ph__cap {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.6rem;
+      }
+      .ph__cap select,
+      .ph__cap input {
+        min-height: 2.25rem !important;
+        font-size: var(--fs-small) !important;
+      }
+      .ph__acts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.9rem;
+        font-size: var(--fs-small);
+      }
+      .ph__icon,
+      .ph__link {
+        display: inline !important;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: var(--fs-small);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+      }
+      .ph__icon {
+        text-decoration: none;
+        font-size: 1.1rem;
+      }
+
+      @media (max-width: 700px) {
+        .cl__months {
+          grid-template-columns: 1fr;
+        }
+        .bk__dl {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
   </body>

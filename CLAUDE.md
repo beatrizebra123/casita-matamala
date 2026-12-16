@@ -75,7 +75,7 @@ docs/                Planificación y dirección visual
 3. Galería, contacto y responsive.
 4. Motor de reservas, pagos y correos (comparativa antes de contratar).
 5. Asistente de IA y base de conocimiento.
-6. Panel privado `/gestion` (`src/pages/gestion.astro`): inicio de sesión de Supabase, solo cuentas de la tabla `admins`; calendario (bloquear días), reservas, valoraciones (publicar y contestar); fotos pendiente. El calendario público lee `noches_ocupadas` de Supabase.
+6. Panel privado `/gestion` (`src/pages/gestion.astro`, rediseño de Bea): fondo blanco y letras marrones como una landing, todo centrado; secciones Calendario (calendario visual: dos clics para bloquear, clic en bloqueado para desbloquear), Reservas (próximas/anteriores, con datos de huéspedes, factura en el bucket privado `facturas` y su valoración), Valoraciones (publicar y contestar; la respuesta sale en la portada) y Fotos (añadir, sustituir, ordenar, ocultar, poner en portada; las subidas se reescalan en el navegador y pierden el EXIF). Solo cuentas de la tabla `admins`. Las fotos de la web se leen de la tabla `photos` al construir (`loadPhotos()`; 'repo/<id>' = foto original) y la web se reconstruye cada 30 min.
 7. SEO, seguridad, textos legales y pruebas.
 8. Publicación y dominio (solo con autorización).
 

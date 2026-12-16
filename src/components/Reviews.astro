@@ -5,11 +5,21 @@
  * guarda nada. Guardarlas de verdad (solo huéspedes con reserva confirmada y con
  * moderación) llegará con el motor de reservas o una base de datos.
  */
-import type { Review } from '../data/reviews';
-import { reviews, demoReviews } from '../data/reviews';
+import type { Review, ReviewRow } from '../data/reviews';
+import { demoReviews, fromRow, REVIEWS_QUERY } from '../data/reviews';
+import { site } from '../data/site';
 
+// Valoraciones publicadas desde /gestion (Supabase), leídas al construir la web.
+// Además, el navegador las vuelve a pedir al cargar, así una respuesta nueva se ve al momento.
+let real: Review[] = [];
+try {
+  const res = await fetch(`${site.supabaseUrl}/rest/v1/${REVIEWS_QUERY}`, { headers: { apikey: site.supabaseKey } });
+  if (res.ok) real = ((await res.json()) as ReviewRow[]).map(fromRow);
+} catch {
+  /* sin conexión al construir: se cargan en el navegador */
+}
 // El ejemplo solo aparece en local (npm run dev), nunca en la web publicada.
-const list: Review[] = reviews.length ? reviews : import.meta.env.DEV ? demoReviews : [];
+const list: Review[] = real.length ? real : import.meta.env.DEV ? demoReviews : [];
 const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : null;
 ---
 
@@ -44,6 +54,12 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
             <p class="label">
               {r.name} · {r.date}
             </p>
+            {r.reply && (
+              <div class="rv__reply">
+                <p class="label">Respuesta de Casita Matamala</p>
+                <p>{r.reply}</p>
+              </div>
+            )}
             {r.demo && <p class="label rv__tag">Ejemplo · no es una reseña real</p>}
           </li>
         ))}
@@ -94,6 +110,53 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
 </section>
 
 <script>
+  import { site } from '../data/site';
+  import { fromRow, REVIEWS_QUERY, type ReviewRow } from '../data/reviews';
+
+  // Valoraciones y respuestas al día (sin esperar a que se reconstruya la web).
+  (async () => {
+    const section = document.getElementById('valoraciones');
+    if (!section) return;
+    try {
+      const res = await fetch(`${site.supabaseUrl}/rest/v1/${REVIEWS_QUERY}`, { headers: { apikey: site.supabaseKey } });
+      if (!res.ok) return;
+      const rows = ((await res.json()) as ReviewRow[]).map(fromRow);
+      if (!rows.length) return; // se queda lo que haya (vacío o el ejemplo local)
+      const el = (tag: string, text = '', cls = '') => {
+        const e = document.createElement(tag);
+        if (text) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      };
+      const ul = el('ul', '', 'rv__list');
+      for (const r of rows) {
+        const li = el('li');
+        const stars = el('p', '★'.repeat(r.rating), 'rv__stars');
+        stars.setAttribute('aria-label', `${r.rating} de 5`);
+        stars.append(el('span', '★'.repeat(5 - r.rating), 'rv__off'));
+        li.append(stars, el('p', r.text, 'rv__text'), el('p', `${r.name} · ${r.date}`, 'label'));
+        if (r.reply) {
+          const rep = el('div', '', 'rv__reply');
+          rep.append(el('p', 'Respuesta de Casita Matamala', 'label'), el('p', r.reply));
+          li.append(rep);
+        }
+        ul.append(li);
+      }
+      section.querySelector('.rv__list, .rv__empty')?.replaceWith(ul);
+      const avg = rows.reduce((s, r) => s + r.rating, 0) / rows.length;
+      const head = section.querySelector('.rv__head')!;
+      head.querySelector('.rv__avg')?.remove();
+      const p = el('p', '', 'rv__avg');
+      const st = el('span', '★'.repeat(Math.round(avg)), 'rv__avg-stars');
+      st.setAttribute('aria-label', `Media ${avg.toFixed(1)} de 5`);
+      st.append(el('span', '★'.repeat(5 - Math.round(avg)), 'rv__off'));
+      p.append(st, el('span', `${avg.toFixed(1).replace('.', ',')} / 5 · ${rows.length} ${rows.length === 1 ? 'valoración' : 'valoraciones'}`));
+      head.append(p);
+    } catch {
+      /* sin conexión: se queda la versión de la web */
+    }
+  })();
+
   const dlg = document.querySelector<HTMLDialogElement>('[data-rv]');
   if (dlg) {
     const form = dlg.querySelector<HTMLFormElement>('[data-rv-form]')!;
@@ -116,7 +179,7 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
   }
 </script>
 
-<style>
+<style is:global>
   .rv {
     padding-bottom: clamp(2rem, 4vw, 3.5rem);
   }
@@ -170,6 +233,14 @@ const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length :
   }
   .rv__text {
     margin: 0 0 0.75rem;
+  }
+  .rv__reply {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid currentColor;
+  }
+  .rv__reply p {
+    margin: 0 0 0.4rem;
   }
 
   /* Ventana emergente */
