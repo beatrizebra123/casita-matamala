@@ -14,6 +14,7 @@ import { site, url } from '../data/site';
 // Foto de portada y tira: las decide el propietario en /gestion (por defecto, las butacas amarillas).
 const { all, hero } = await loadPhotos();
 const strip = all.filter((p) => p.id !== hero.id);
+const facts = await houseFacts();
 ---
 
 <BaseLayout description="Casita Matamala: una casa en el campo, en la sierra de Segovia, para escaparte el fin de semana. Jardín, porche, naturaleza y calma cerca de Pedraza y Sepúlveda.">
@@ -37,7 +38,7 @@ const strip = all.filter((p) => p.id !== hero.id);
       <h2 id="t-casa" class="sr-only">Información</h2>
       <dl class="facts" data-reveal>
         {
-          houseFacts.map((f) => (
+          facts.map((f) => (
             <div>
               <dt class="label">{f.label}</dt>
               <dd class:list={{ 'is-pending': f.value === null }}>{f.value ?? 'Pendiente'}</dd>

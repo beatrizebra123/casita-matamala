@@ -10,9 +10,12 @@
 import { legalPages, url } from '../../data/site';
 const terms = legalPages.find((p) => p.slug === 'terminos')!;
 const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
+// Precios: los decide el propietario en /gestion (tabla house_settings)
+import { loadHouse } from '../../data/house';
+const house = await loadHouse();
 ---
 
-<dialog class="bf" data-bf aria-labelledby="bf-title">
+<dialog class="bf" data-bf aria-labelledby="bf-title" data-price={house.priceNight ?? ""} data-cleaning={house.cleaning ?? ""}>
   <div class="bf__bar">
     <h2 id="bf-title" class="bf__title">Tus datos</h2>
     <button type="button" class="bf__close label" data-bf-close>Cerrar ✕</button>
@@ -135,9 +138,9 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
       </dl>
 
       <dl class="bf__price">
-        <div><dt>Alojamiento (<span data-s="nights">0</span> noches)</dt><dd>— €</dd></div>
-        <div><dt>Limpieza</dt><dd>— €</dd></div>
-        <div class="bf__total"><dt>Total <span class="label">IVA incluido</span></dt><dd>— €</dd></div>
+        <div><dt>Alojamiento (<span data-s="nights">0</span> noches)</dt><dd data-p="stay">— €</dd></div>
+        <div><dt>Limpieza</dt><dd data-p="cleaning">— €</dd></div>
+        <div class="bf__total"><dt>Total</dt><dd data-p="total">— €</dd></div>
       </dl>
 
       <label class="bf__check">
@@ -253,6 +256,18 @@ const cancel = legalPages.find((p) => p.slug === 'cancelacion')!;
       for (const [k, v] of Object.entries(d)) {
         dlg.querySelectorAll<HTMLElement>(`[data-s="${k}"]`).forEach((el) => (el.textContent = String(v)));
       }
+      // Importe: noches × precio por noche + limpieza (datos de /gestion)
+      const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+      const price = Number(dlg.dataset.price);
+      const cleaning = Number(dlg.dataset.cleaning);
+      const nights = Number(d.nights) || 0;
+      const set = (k: string, v: number | null) =>
+        (dlg.querySelector<HTMLElement>(`[data-p="${k}"]`)!.textContent = v == null ? 'Pendiente' : eur.format(v));
+      const stay = dlg.dataset.price ? price * nights : null;
+      const clean = dlg.dataset.cleaning ? cleaning : null;
+      set('stay', stay);
+      set('cleaning', clean);
+      set('total', stay != null && clean != null ? stay + clean : null);
       msg.hidden = true;
       dlg.showModal();
       document.body.style.overflow = 'hidden';

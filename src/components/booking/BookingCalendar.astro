@@ -4,11 +4,14 @@
  * No consulta disponibilidad real. En la fase 4 se conectará al proveedor de reservas.
  * Al pulsar "Reservar" emite el evento `booking:open` con la selección,
  * que abre el formulario de datos (BookingForm).
+ * Capacidad y estancia mínima: las decide el propietario en /gestion (tabla house_settings).
  */
+import { loadHouse } from '../../data/house';
+const house = await loadHouse();
 ---
 
 <div class="cal-wrap">
-<div class="cal" id="reservar" data-cal>
+<div class="cal" id="reservar" data-cal data-max-guests={house.guests ?? ""} data-min-nights={house.minNights ?? ""}>
   <div class="cal__pick">
     <div class="cal__nav">
       <button type="button" data-nav="-1" aria-label="Mes anterior">←</button>
@@ -56,8 +59,9 @@
     const prev = root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!;
     const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
 
-    const MIN_NIGHTS = 2; // Ejemplo
-    const MAX_GUESTS = 8; // Ejemplo, pendiente de confirmar
+    // Datos de /gestion; si faltan, sin mínimo y sin tope estricto
+    const MIN_NIGHTS = Number(root.dataset.minNights) || 1;
+    const MAX_GUESTS = Number(root.dataset.maxGuests) || 20;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     // `view` es el primer mes visible; la selección (checkIn/checkOut) es independiente

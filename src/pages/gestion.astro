@@ -31,6 +31,7 @@ import { spaceLabels } from '../data/photos';
       <h1 class="gs__title">Gestión Casita Matamala</h1>
       <nav class="gs__nav" data-panel hidden role="tablist">
         <button type="button" role="tab" data-go="calendario" aria-selected="true">Calendario</button>
+        <button type="button" role="tab" data-go="casa" aria-selected="false">Casa y precios</button>
         <button type="button" role="tab" data-go="reservas" aria-selected="false">Reservas <span class="gs__count" data-count="reservas"></span></button>
         <button type="button" role="tab" data-go="valoraciones" aria-selected="false">Valoraciones <span class="gs__count" data-count="valoraciones"></span></button>
         <button type="button" role="tab" data-go="fotos" aria-selected="false">Galería</button>
@@ -101,6 +102,37 @@ import { spaceLabels } from '../data/photos';
         </form>
         <div class="ph__grid" data-photos></div>
       </section>
+      <!-- Casa y precios: datos que salen en la web -->
+      <section class="gs__sec" id="casa" hidden>
+        <h2 class="sr-only">Casa y precios</h2>
+        <p class="gs__note">Estos datos salen en la portada y en el resumen de la reserva. Deja un campo vacío si aún no está decidido (en la web pondrá Pendiente). Los cambios aparecen en unos 10 o 15 minutos.</p>
+        <form class="hs" data-house>
+          <div class="hs__group">
+            <h3 class="gs__h3">La casa</h3>
+            <label>Huéspedes máximos <input type="number" name="guests" min="1" max="30" inputmode="numeric" /></label>
+            <label>Dormitorios <input type="number" name="bedrooms" min="0" max="20" inputmode="numeric" /></label>
+            <label>Baños <input type="number" name="bathrooms" min="0" max="20" inputmode="numeric" /></label>
+            <label>Mascotas
+              <select name="pets">
+                <option value="">Pendiente</option>
+                <option value="true">Permitidas</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+          </div>
+          <div class="hs__group">
+            <h3 class="gs__h3">Precios</h3>
+            <label>Precio por noche (€) <input type="number" name="price" min="0" step="0.01" inputmode="decimal" /></label>
+            <label>Limpieza por estancia (€) <input type="number" name="cleaning" min="0" step="0.01" inputmode="decimal" /></label>
+            <label>Estancia mínima (noches) <input type="number" name="min_nights" min="1" max="30" inputmode="numeric" placeholder="Sin mínimo" /></label>
+          </div>
+          <p class="hs__save">
+            <button type="submit" class="gs__btn gs__btn--solid">Guardar</button>
+            <span class="gs__msg" data-house-msg role="status"></span>
+          </p>
+        </form>
+      </section>
+
       <!-- 5. Documentos: todas las facturas, con filtros -->
       <section class="gs__sec" id="documentos" hidden>
         <h2 class="sr-only">Documentos</h2>
@@ -197,11 +229,12 @@ import { spaceLabels } from '../data/photos';
         login.hidden = true;
         panels.forEach((p) => (p.hidden = false));
         const start = location.hash.slice(1);
-        if (['calendario', 'reservas', 'valoraciones', 'fotos', 'documentos'].includes(start)) go(start);
+        if (['calendario', 'casa', 'reservas', 'valoraciones', 'fotos', 'documentos'].includes(start)) go(start);
         await Promise.all([loadCalendar(), loadReviews()]);
         renderBookings();
         loadPhotos();
         loadDocs();
+        loadHouse();
       }
 
       login.addEventListener('submit', async (e) => {
@@ -741,6 +774,47 @@ import { spaceLabels } from '../data/photos';
       });
 
 
+      // ── Casa y precios ─────────────────────────────────────────────────────
+      const houseForm = $<HTMLFormElement>('[data-house]');
+      const houseMsg = $('[data-house-msg]');
+      const field = (n: string) => houseForm.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+      async function loadHouse() {
+        const { data } = await sb.from('house_settings').select('*').eq('id', 1).maybeSingle();
+        const h = (data ?? {}) as Record<string, number | boolean | null>;
+        const n = (v: unknown) => (v == null ? '' : String(v));
+        const cents = (v: unknown) => (v == null ? '' : String(Number(v) / 100));
+        field('guests').value = n(h.guests);
+        field('bedrooms').value = n(h.bedrooms);
+        field('bathrooms').value = n(h.bathrooms);
+        field('pets').value = n(h.pets);
+        field('price').value = cents(h.price_night_cents);
+        field('cleaning').value = cents(h.cleaning_cents);
+        field('min_nights').value = n(h.min_nights);
+      }
+      houseForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const int = (k: string) => (field(k).value === '' ? null : Math.round(Number(field(k).value)));
+        const cents = (k: string) => (field(k).value === '' ? null : Math.round(Number(field(k).value) * 100));
+        const pets = field('pets').value;
+        houseMsg.textContent = 'Guardando…';
+        const { error } = await sb
+          .from('house_settings')
+          .update({
+            guests: int('guests'),
+            bedrooms: int('bedrooms'),
+            bathrooms: int('bathrooms'),
+            pets: pets === '' ? null : pets === 'true',
+            price_night_cents: cents('price'),
+            cleaning_cents: cents('cleaning'),
+            min_nights: int('min_nights'),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', 1);
+        houseMsg.textContent = error
+          ? 'No se ha podido guardar. Vuelve a entrar en /gestion e inténtalo otra vez.'
+          : 'Guardado. Saldrá en la web en unos 10 o 15 minutos.';
+      });
+
       // ── 5. Documentos ──────────────────────────────────────────────────────
       interface Doc { id: string; path: string; check_in: string; check_out: string; name: string; email: string }
       let docs: Doc[] = [];
@@ -955,6 +1029,7 @@ import { spaceLabels } from '../data/photos';
       .gs input[type='email'],
       .gs input[type='password'],
       .gs input[type='text'],
+      .gs input[type='number'],
       .gs select,
       .gs textarea {
         min-height: 2.75rem;
@@ -1433,6 +1508,43 @@ import { spaceLabels } from '../data/photos';
       .ph__icon:hover,
       .ph__link:hover {
         background: var(--sky);
+      }
+
+      /* Casa y precios */
+      .hs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 1.25rem;
+        max-width: 44rem;
+        margin: 0 auto;
+        text-align: left;
+      }
+      .hs__group {
+        display: grid;
+        gap: 0.9rem;
+        align-content: start;
+        padding: 1.25rem 1.4rem 1.5rem;
+        background: var(--gs-soft);
+        border-radius: var(--gs-r);
+      }
+      .hs__group .gs__h3 {
+        margin: 0 0 0.25rem;
+      }
+      .hs input,
+      .hs select {
+        background: #fff !important;
+      }
+      .hs__save {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        margin: 0.5rem 0 0;
+      }
+      .hs__save .gs__msg {
+        margin: 0;
       }
 
       /* Documentos */
