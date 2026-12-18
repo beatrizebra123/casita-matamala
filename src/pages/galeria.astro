@@ -24,11 +24,11 @@ const groups = (Object.keys(spaceLabels) as Space[])
 
 <BaseLayout title="Galería" description="Fotografías de Casita Matamala.">
   <h1 class="sr-only">Galería</h1>
-  <div class="wrap">
+  <div class="wrap" data-live-gallery={all.map((p) => `${p.id}|${p.space}|${p.alt}`).join(";")}>
     {
       groups.map((g, gi) => (
         <section class="gl__group" aria-labelledby={`g-${g.space}`}>
-          <h2 id={`g-${g.space}`} class="gl__label">{g.label}</h2>
+          <h2 id={`g-${g.space}`} class="gl__label" data-space-label={g.space}>{g.label}</h2>
           <ul class="gl">
             {g.items.map((p, i) => (
               <li>
@@ -52,7 +52,9 @@ const groups = (Object.keys(spaceLabels) as Space[])
 </BaseLayout>
 
 <script>
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.gl__btn'));
+  // Los botones se buscan en cada clic: la galería puede actualizarse al cargar (src/scripts/live.ts)
+  const all = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.gl__btn'));
+  let buttons = all();
   const lb = document.querySelector<HTMLDialogElement>('[data-lb]')!;
   const img = lb.querySelector<HTMLImageElement>('[data-lb-img]')!;
   let current = 0;
@@ -66,12 +68,13 @@ const groups = (Object.keys(spaceLabels) as Space[])
     img.alt = b.dataset.alt!;
   }
 
-  buttons.forEach((b, i) =>
-    b.addEventListener('click', () => {
-      show(i);
-      lb.showModal();
-    }),
-  );
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('.gl__btn');
+    if (!b) return;
+    buttons = all();
+    show(buttons.indexOf(b));
+    lb.showModal();
+  });
   lb.querySelector('[data-lb-close]')!.addEventListener('click', () => lb.close());
   lb.querySelectorAll<HTMLButtonElement>('[data-lb-step]').forEach((b) =>
     b.addEventListener('click', () => show(current + Number(b.dataset.lbStep))),

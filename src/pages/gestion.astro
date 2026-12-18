@@ -91,7 +91,7 @@ import { spaceLabels } from '../data/photos';
       <!-- 4. Fotos -->
       <section class="gs__sec" id="fotos" hidden>
         <h2 class="sr-only">Galería</h2>
-        <p class="gs__note">Elige aquí la foto de portada y la foto de fondo (la que va detrás de la hoja blanca). Los cambios aparecen en la web en unos 10 o 15 minutos.</p>
+        <p class="gs__note">Elige aquí la foto de portada y la foto de fondo (la que va detrás de la hoja blanca). Los cambios se ven en la web al momento: recarga la página para verlos.</p>
         <form class="ph__add" data-ph-add>
           <label>Espacio <select name="space" data-space-select></select></label>
           <label class="gs__file">
@@ -105,7 +105,7 @@ import { spaceLabels } from '../data/photos';
       <!-- Casa y precios: datos que salen en la web -->
       <section class="gs__sec" id="casa" hidden>
         <h2 class="sr-only">Casa y precios</h2>
-        <p class="gs__note">Estos datos salen en la portada y en el resumen de la reserva. Deja un campo vacío si aún no está decidido (en la web pondrá Pendiente). Los cambios aparecen en unos 10 o 15 minutos.</p>
+        <p class="gs__note">Estos datos salen en la portada y en el resumen de la reserva. Deja un campo vacío si aún no está decidido (en la web pondrá Pendiente). Los cambios se ven en la web al momento: recarga la página para verlos.</p>
         <form class="hs" data-house>
           <div class="hs__group">
             <h3 class="gs__h3">La casa</h3>
@@ -812,7 +812,7 @@ import { spaceLabels } from '../data/photos';
           .eq('id', 1);
         houseMsg.textContent = error
           ? 'No se ha podido guardar. Vuelve a entrar en /gestion e inténtalo otra vez.'
-          : 'Guardado. Saldrá en la web en unos 10 o 15 minutos.';
+          : 'Guardado. Ya está en la web: recarga la página para verlo.';
       });
 
       // ── 5. Documentos ──────────────────────────────────────────────────────

@@ -27,7 +27,7 @@ const facts = await houseFacts();
         Una casa con jardín y porche en el campo segoviano, en la falda de la sierra. Tu escapada de fin de semana entre naturaleza, calma y pueblos con encanto como Pedraza.
       </p>
     </div>
-    <figure class="hero__media">
+    <figure class="hero__media" data-live-hero={hero.id}>
       <Photo photo={hero} sizes="(max-width: 800px) 100vw, 70vw" eager />
     </figure>
   </section>
@@ -41,7 +41,7 @@ const facts = await houseFacts();
           facts.map((f) => (
             <div>
               <dt class="label">{f.label}</dt>
-              <dd class:list={{ 'is-pending': f.value === null }}>{f.value ?? 'Pendiente'}</dd>
+              <dd class:list={{ 'is-pending': f.value === null }} data-fact={f.key}>{f.value ?? 'Pendiente'}</dd>
             </div>
           ))
         }
@@ -66,7 +66,7 @@ const facts = await houseFacts();
         <h2 id="t-galeria" class="home__label">Galería</h2>
         <a class="home__more" href={url("/galeria")}>Ver completa <span aria-hidden="true">→</span></a>
       </div>
-      <a class="strip" href={url("/galeria")} aria-label="Ver la galería completa" data-strip-track>
+      <a class="strip" href={url("/galeria")} aria-label="Ver la galería completa" data-strip-track data-live-strip={strip.map((p) => p.id).join(",")}>
         {strip.map((p) => <Photo photo={p} sizes="(max-width: 800px) 60vw, 20vw" class="strip__img" />)}
       </a>
       <!-- Flechas debajo de la tira: una a cada extremo -->

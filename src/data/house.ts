@@ -49,14 +49,14 @@ export function loadHouse() {
 const num = (n: number | null) => (n == null ? null : String(n));
 
 /** Características de la portada. Solo se marca "Sí" lo que se ve en las fotos o confirma la propiedad. */
-export async function houseFacts(): Promise<{ label: string; value: string | null }[]> {
+export async function houseFacts(): Promise<{ key?: string; label: string; value: string | null }[]> {
   const h = await loadHouse();
   return [
-    { label: 'Huéspedes', value: num(h.guests) },
-    { label: 'Dormitorios', value: num(h.bedrooms) },
-    { label: 'Baños', value: num(h.bathrooms) },
+    { key: 'guests', label: 'Huéspedes', value: num(h.guests) },
+    { key: 'bedrooms', label: 'Dormitorios', value: num(h.bedrooms) },
+    { key: 'bathrooms', label: 'Baños', value: num(h.bathrooms) },
     { label: 'Jardín privado', value: 'Sí' },
     { label: 'Porche', value: 'Sí' },
-    { label: 'Mascotas', value: h.pets == null ? null : h.pets ? 'Permitidas' : 'No' },
+    { key: 'pets', label: 'Mascotas', value: h.pets == null ? null : h.pets ? 'Permitidas' : 'No' },
   ];
 }

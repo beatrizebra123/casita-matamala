@@ -60,8 +60,9 @@ const house = await loadHouse();
     const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
 
     // Datos de /gestion; si faltan, sin mínimo y sin tope estricto
-    const MIN_NIGHTS = Number(root.dataset.minNights) || 1;
-    const MAX_GUESTS = Number(root.dataset.maxGuests) || 20;
+    // Se leen en cada uso: src/scripts/live.ts los actualiza al momento
+    const minNights = () => Number(root.dataset.minNights) || 1;
+    const maxGuests = () => Number(root.dataset.maxGuests) || 20;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     // `view` es el primer mes visible; la selección (checkIn/checkOut) es independiente
@@ -137,8 +138,8 @@ const house = await loadHouse();
           hint.textContent = 'Hay noches ocupadas en ese intervalo';
           return;
         }
-        if (diff(checkIn, d) < MIN_NIGHTS) {
-          hint.textContent = `Estancia mínima: ${MIN_NIGHTS} noches`;
+        if (diff(checkIn, d) < minNights()) {
+          hint.textContent = `Estancia mínima: ${minNights()} noches`;
           return;
         }
         checkOut = d;
@@ -205,7 +206,7 @@ const house = await loadHouse();
     );
     root.querySelectorAll<HTMLButtonElement>('[data-guests]').forEach((b) =>
       b.addEventListener('click', () => {
-        guests.value = String(Math.min(MAX_GUESTS, Math.max(1, Number(guests.value) + Number(b.dataset.guests))));
+        guests.value = String(Math.min(maxGuests(), Math.max(1, Number(guests.value) + Number(b.dataset.guests))));
       }),
     );
     cta.addEventListener('click', () => {
