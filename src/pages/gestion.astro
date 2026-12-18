@@ -33,7 +33,7 @@ import { spaceLabels } from '../data/photos';
         <button type="button" role="tab" data-go="calendario" aria-selected="true">Calendario</button>
         <button type="button" role="tab" data-go="reservas" aria-selected="false">Reservas <span class="gs__count" data-count="reservas"></span></button>
         <button type="button" role="tab" data-go="valoraciones" aria-selected="false">Valoraciones <span class="gs__count" data-count="valoraciones"></span></button>
-        <button type="button" role="tab" data-go="fotos" aria-selected="false">Fotos</button>
+        <button type="button" role="tab" data-go="fotos" aria-selected="false">Galería</button>
         <button type="button" role="tab" data-go="documentos" aria-selected="false">Documentos</button>
       </nav>
     </header>
@@ -89,8 +89,8 @@ import { spaceLabels } from '../data/photos';
 
       <!-- 4. Fotos -->
       <section class="gs__sec" id="fotos" hidden>
-        <h2 class="sr-only">Fotos</h2>
-        <p class="gs__note">Los cambios de fotos aparecen en la web en unos 30 minutos.</p>
+        <h2 class="sr-only">Galería</h2>
+        <p class="gs__note">Elige aquí la foto de portada y la foto de fondo (la que va detrás de la hoja blanca). Los cambios aparecen en la web en unos 10 o 15 minutos.</p>
         <form class="ph__add" data-ph-add>
           <label>Espacio <select name="space" data-space-select></select></label>
           <label class="gs__file">
@@ -145,7 +145,7 @@ import { spaceLabels } from '../data/photos';
         if (cls) e.className = cls;
         return e;
       }
-      function btn(text: string, cls = 'gs__btn', onClick?: () => void) {
+      function btn(text: string, cls = 'gs__btn', onClick?: (e: MouseEvent) => void) {
         const b = el('button', text, cls);
         b.type = 'button';
         if (onClick) b.addEventListener('click', onClick);
@@ -572,7 +572,7 @@ import { spaceLabels } from '../data/photos';
       }
 
       // ── 4. Fotos ───────────────────────────────────────────────────────────
-      interface PhotoRow { id: number; storage_path: string; space: string; alt: string; sort: number; visible: boolean; is_hero: boolean }
+      interface PhotoRow { id: number; storage_path: string; space: string; alt: string; sort: number; visible: boolean; is_hero: boolean; is_background: boolean }
       let thumbs: Record<string, string> = {};
       const spaceSelect = $<HTMLSelectElement>('[data-space-select]');
       for (const [k, v] of Object.entries(spaces)) spaceSelect.append(new Option(v, k));
@@ -612,7 +612,7 @@ import { spaceLabels } from '../data/photos';
           }
         }
         const box = $('[data-photos]');
-        const { data } = await sb.from('photos').select('id,storage_path,space,alt,sort,visible,is_hero').order('sort').order('id');
+        const { data } = await sb.from('photos').select('id,storage_path,space,alt,sort,visible,is_hero,is_background').order('sort').order('id');
         const rows = (data ?? []) as PhotoRow[];
         box.replaceChildren();
         rows.forEach((p, i) => box.append(photoCard(p, rows, i)));
@@ -627,8 +627,11 @@ import { spaceLabels } from '../data/photos';
         img.loading = 'lazy';
         const media = el('div', '', 'ph__media');
         media.append(img);
-        if (p.is_hero) media.append(el('span', 'Portada', 'ph__badge'));
-        if (!p.visible) media.append(el('span', 'Oculta', 'ph__badge ph__badge--off'));
+        const badges = el('div', '', 'ph__badges');
+        if (p.is_hero) badges.append(el('span', 'Portada', 'ph__badge'));
+        if (p.is_background) badges.append(el('span', 'Fondo', 'ph__badge ph__badge--bg'));
+        if (!p.visible) badges.append(el('span', 'Oculta', 'ph__badge ph__badge--off'));
+        if (badges.childElementCount) media.append(badges);
         card.append(media);
 
         const cap = el('figcaption', '', 'ph__cap');
@@ -656,13 +659,17 @@ import { spaceLabels } from '../data/photos';
         const right = btn('→', 'ph__icon', () => move(1));
         right.setAttribute('aria-label', 'Mover después');
         acts.append(left, right);
-        if (!p.is_hero)
-          acts.append(
-            btn('Poner en portada', 'ph__link', async () => {
-              await sb.rpc('set_portada', { photo_id: p.id });
-              loadPhotos();
-            }),
-          );
+        const choose = (label: string, fn: 'set_portada' | 'set_fondo') =>
+          btn(label, 'ph__link ph__link--main', async (e) => {
+            const b = e.currentTarget as HTMLButtonElement;
+            b.disabled = true;
+            b.textContent = 'Guardando…';
+            const { error } = await sb.rpc(fn, { photo_id: p.id });
+            if (error) alert('No se ha podido guardar. Vuelve a entrar en /gestion e inténtalo otra vez.');
+            loadPhotos();
+          });
+        if (!p.is_hero) acts.append(choose('Poner en portada', 'set_portada'));
+        if (!p.is_background) acts.append(choose('Poner de fondo', 'set_fondo'));
         const file = el('input');
         file.type = 'file';
         file.accept = 'image/jpeg,image/png,image/webp,image/avif';
@@ -684,8 +691,8 @@ import { spaceLabels } from '../data/photos';
           loadPhotos();
         });
         acts.append(rep);
-        if (!p.is_hero) acts.append(btn(p.visible ? 'Ocultar' : 'Mostrar', 'ph__link', () => update(p.id, { visible: !p.visible })));
-        if (!p.is_hero && !p.storage_path.startsWith('repo/'))
+        if (!p.is_hero && !p.is_background) acts.append(btn(p.visible ? 'Ocultar' : 'Mostrar', 'ph__link', () => update(p.id, { visible: !p.visible })));
+        if (!p.is_hero && !p.is_background && !p.storage_path.startsWith('repo/'))
           acts.append(
             btn('Borrar', 'ph__link', async () => {
               if (!confirm('¿Borrar esta foto? No se puede deshacer.')) return;
@@ -700,7 +707,8 @@ import { spaceLabels } from '../data/photos';
       }
 
       async function update(id: number, patch: Partial<PhotoRow> & { width?: number; height?: number }, reload = true) {
-        await sb.from('photos').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
+        const { error } = await sb.from('photos').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) alert('No se ha podido guardar el cambio. Vuelve a entrar en /gestion e inténtalo otra vez.');
         if (reload) loadPhotos();
       }
 
@@ -1351,10 +1359,16 @@ import { spaceLabels } from '../data/photos';
       .ph:hover .ph__media img {
         transform: scale(1.03);
       }
-      .ph__badge {
+      .ph__badges {
         position: absolute;
         top: 0.5rem;
         left: 0.5rem;
+        right: 0.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+      .ph__badge {
         padding: 0.25rem 0.65rem;
         border-radius: 1rem;
         background: var(--sky);
@@ -1363,10 +1377,20 @@ import { spaceLabels } from '../data/photos';
         text-transform: uppercase;
         letter-spacing: 0.08em;
       }
+      .ph__badge--bg {
+        background: var(--gs-ink);
+        color: #fff;
+      }
       .ph__badge--off {
-        left: auto;
-        right: 0.5rem;
+        margin-left: auto;
         background: #fff;
+      }
+      .ph__link--main {
+        background: var(--gs-ink) !important;
+        color: #fff !important;
+      }
+      .ph__link--main:hover {
+        background: var(--berry) !important;
       }
       .ph__cap {
         display: grid;
